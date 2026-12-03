@@ -42,3 +42,9 @@ export interface FeedApiResponse {
 }
 
 export type ThemeMode = 'light' | 'dark';
+
+export type ShareTarget =
+  | { type: 'site' }
+  | { type: 'article'; article: ArticleItem }
+  | null;
+

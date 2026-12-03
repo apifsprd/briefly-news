@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowUpRightFromSquare,
+  faShareNodes,
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import { ArticleItem } from '../types/rss';
@@ -12,11 +13,13 @@ import { ArticleImage } from './ArticleImage';
 interface ReaderModalProps {
   article: ArticleItem | null;
   onClose: () => void;
+  onShare: (article: ArticleItem) => void;
 }
 
 export const ReaderModal: React.FC<ReaderModalProps> = ({
   article,
   onClose,
+  onShare,
 }) => {
   useEffect(() => {
     if (!article) return;
@@ -120,6 +123,14 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                   className="text-xs"
                 />
               </a>
+              <button
+                type="button"
+                onClick={() => onShare(article)}
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl border border-zinc-200 dark:border-zinc-800 font-semibold text-sm text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors whitespace-nowrap"
+              >
+                <FontAwesomeIcon icon={faShareNodes} className="text-xs" />
+                Share
+              </button>
               <button
                 type="button"
                 onClick={onClose}

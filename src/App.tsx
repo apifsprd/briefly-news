@@ -10,10 +10,17 @@ import { Header } from './components/Header';
 import { CategoryFilter } from './components/CategoryFilter';
 import { NewsGrid } from './components/NewsGrid';
 import { ReaderModal } from './components/ReaderModal';
+import { ShareModal } from './components/ShareModal';
 import { Footer } from './components/Footer';
 
 const BrieflyLayout: React.FC = () => {
-  const { selectedArticle, setSelectedArticle } = useNews();
+  const {
+    selectedArticle,
+    setSelectedArticle,
+    shareTarget,
+    openShareArticle,
+    closeShare,
+  } = useNews();
 
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 transition-colors">
@@ -24,7 +31,9 @@ const BrieflyLayout: React.FC = () => {
       <ReaderModal
         article={selectedArticle}
         onClose={() => setSelectedArticle(null)}
+        onShare={openShareArticle}
       />
+      <ShareModal target={shareTarget} onClose={closeShare} />
     </div>
   );
 };

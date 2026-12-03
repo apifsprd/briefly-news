@@ -1,7 +1,10 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
+import {
+  faArrowUpRightFromSquare,
+  faShareNodes,
+} from '@fortawesome/free-solid-svg-icons';
 import { ArticleItem } from '../types/rss';
 import { formatRelativeTime } from '../utils/date';
 import { ArticleImage } from './ArticleImage';
@@ -10,6 +13,7 @@ interface NewsCardProps {
   article: ArticleItem;
   index: number;
   onSelect: (article: ArticleItem) => void;
+  onShare?: (article: ArticleItem) => void;
   className?: string;
 }
 
@@ -17,6 +21,7 @@ export const NewsCard: React.FC<NewsCardProps> = ({
   article,
   index,
   onSelect,
+  onShare,
   className = '',
 }) => {
   return (
@@ -78,20 +83,37 @@ export const NewsCard: React.FC<NewsCardProps> = ({
           Read brief
         </span>
 
-        <a
-          href={article.link}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(e) => e.stopPropagation()}
-          aria-label={`Open original article: ${article.title}`}
-          title="Open original article"
-          className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors"
-        >
-          <FontAwesomeIcon
-            icon={faArrowUpRightFromSquare}
-            className="text-xs"
-          />
-        </a>
+        <div className="flex items-center gap-1 -mr-2">
+          {onShare && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onShare(article);
+              }}
+              aria-label={`Share article: ${article.title}`}
+              title="Share article"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors"
+            >
+              <FontAwesomeIcon icon={faShareNodes} className="text-xs" />
+            </button>
+          )}
+
+          <a
+            href={article.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            aria-label={`Open original article: ${article.title}`}
+            title="Open original article"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors"
+          >
+            <FontAwesomeIcon
+              icon={faArrowUpRightFromSquare}
+              className="text-xs"
+            />
+          </a>
+        </div>
       </div>
     </motion.article>
   );

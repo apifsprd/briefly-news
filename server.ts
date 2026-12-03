@@ -342,6 +342,191 @@ function parseXmlToArticles(
     .filter((article) => article.title && article.link !== '#');
 }
 
+const DEFAULT_OG_IMAGE_PATH = '/assets/aistudio/Briefly_5e3741af.png';
+const DEFAULT_SITE_TITLE = 'Briefly — Official RSS News';
+const DEFAULT_SITE_DESCRIPTION =
+  'Briefly delivers news through ethical extraction, sourcing exclusively from official RSS feeds to ensure credibility.';
+
+interface SharedStoryMeta {
+  title: string;
+  description: string;
+  imageUrl?: string;
+}
+
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function getRequestOrigin(req: express.Request): string {
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
+    .split(',')[0]
+    .trim();
+  const forwardedHost = String(req.headers['x-forwarded-host'] || '')
+    .split(',')[0]
+    .trim();
+  const host = forwardedHost || req.get('host') || '';
+  if (host) {
+    const proto = forwardedProto || req.protocol || 'https';
+    return `${proto}://${host}`;
+  }
+  return (process.env.APP_URL || '').replace(/\/+$/, '');
+}
+
+function parseSharedStory(rawStory: unknown): SharedStoryMeta | null {
+  if (typeof rawStory !== 'string' || !rawStory || rawStory.length > 4096) {
+    return null;
+  }
+  try {
+    const padded = rawStory.replace(/-/g, '+').replace(/_/g, '/');
+    const padLength = (4 - (padded.length % 4)) % 4;
+    const base64 = padded + '='.repeat(padLength);
+    const decoded = Buffer.from(base64, 'base64').toString('utf-8');
+    const parsed = JSON.parse(decoded) as Record<string, unknown>;
+
+    const title =
+      typeof parsed.t === 'string' ? parsed.t.trim().slice(0, 180) : '';
+    const link = sanitizeHttpUrl(parsed.u);
+    if (!title || link === '#') return null;
+
+    const description =
+      typeof parsed.d === 'string' && parsed.d.trim()
+        ? parsed.d.trim().slice(0, 280)
+        : DEFAULT_SITE_DESCRIPTION;
+
+    const imageUrl = validateImageCandidate(parsed.i);
+
+    return {
+      title,
+      description,
+      ...(imageUrl ? { imageUrl } : {}),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function replaceMetaByAttr(
+  html: string,
+  attr: 'property' | 'name',
+  key: string,
+  content: string
+): string {
+  const safeContent = escapeHtmlAttr(content);
+  const regex = new RegExp(
+    `<meta\\b[^>]*\\b${attr}=["']${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["'][^>]*>`,
+    'i'
+  );
+  const tag = `<meta ${attr}="${key}" content="${safeContent}" />`;
+  if (regex.test(html)) {
+    return html.replace(regex, tag);
+  }
+  return html.replace('</head>', `    ${tag}\n  </head>`);
+}
+
+function removeMetaByAttr(
+  html: string,
+  attr: 'property' | 'name',
+  key: string
+): string {
+  const regex = new RegExp(
+    `\\s*<meta\\b[^>]*\\b${attr}=["']${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["'][^>]*>`,
+    'gi'
+  );
+  return html.replace(regex, '');
+}
+
+function injectOpenGraphHtml(html: string, req: express.Request): string {
+  const origin = getRequestOrigin(req);
+  const defaultOgImage = origin
+    ? `${origin}${DEFAULT_OG_IMAGE_PATH}`
+    : DEFAULT_OG_IMAGE_PATH;
+  const pageUrl = origin
+    ? `${origin}${req.originalUrl}`
+    : req.originalUrl || '/';
+
+  const story = parseSharedStory(req.query.story);
+
+  const pageTitle = story ? `${story.title} — Briefly` : DEFAULT_SITE_TITLE;
+  const ogTitle = story ? story.title : DEFAULT_SITE_TITLE;
+  const ogDescription = story ? story.description : DEFAULT_SITE_DESCRIPTION;
+  const ogType = story ? 'article' : 'website';
+  const hasArticleImage = Boolean(story?.imageUrl);
+  const ogImage = story?.imageUrl || defaultOgImage;
+  const ogImageAlt = hasArticleImage
+    ? story!.title
+    : 'Briefly — Your Daily Brief, Straight From The Sources.';
+
+  let nextHtml = html.replace(
+    /<title>[\s\S]*?<\/title>/i,
+    `<title>${escapeHtmlAttr(pageTitle)}</title>`
+  );
+
+  nextHtml = replaceMetaByAttr(nextHtml, 'name', 'description', ogDescription);
+  nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:type', ogType);
+  nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:site_name', 'Briefly');
+  nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:title', ogTitle);
+  nextHtml = replaceMetaByAttr(
+    nextHtml,
+    'property',
+    'og:description',
+    ogDescription
+  );
+  nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:url', pageUrl);
+  nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:image', ogImage);
+  nextHtml = replaceMetaByAttr(
+    nextHtml,
+    'property',
+    'og:image:alt',
+    ogImageAlt
+  );
+
+  if (hasArticleImage) {
+    nextHtml = removeMetaByAttr(nextHtml, 'property', 'og:image:width');
+    nextHtml = removeMetaByAttr(nextHtml, 'property', 'og:image:height');
+  } else {
+    nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:image:width', '1200');
+    nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:image:height', '630');
+  }
+
+  nextHtml = replaceMetaByAttr(
+    nextHtml,
+    'name',
+    'twitter:card',
+    'summary_large_image'
+  );
+  nextHtml = replaceMetaByAttr(nextHtml, 'name', 'twitter:title', ogTitle);
+  nextHtml = replaceMetaByAttr(
+    nextHtml,
+    'name',
+    'twitter:description',
+    ogDescription
+  );
+  nextHtml = replaceMetaByAttr(nextHtml, 'name', 'twitter:image', ogImage);
+  nextHtml = replaceMetaByAttr(
+    nextHtml,
+    'name',
+    'twitter:image:alt',
+    ogImageAlt
+  );
+
+  const canonicalTag = `<link rel="canonical" href="${escapeHtmlAttr(pageUrl)}" />`;
+  if (/<link\b[^>]*rel=["']canonical["'][^>]*>/i.test(nextHtml)) {
+    nextHtml = nextHtml.replace(
+      /<link\b[^>]*rel=["']canonical["'][^>]*>/i,
+      canonicalTag
+    );
+  } else {
+    nextHtml = nextHtml.replace('</head>', `    ${canonicalTag}\n  </head>`);
+  }
+
+  return nextHtml;
+}
+
 async function createServer() {
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
@@ -411,9 +596,15 @@ async function createServer() {
 
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+    const distIndexPath = path.join(distDir, 'index.html');
+    app.use(express.static(distDir, { index: false }));
+    app.get('*', (req, res) => {
+      const template = fs.readFileSync(distIndexPath, 'utf-8');
+      const html = injectOpenGraphHtml(template, req);
+      res
+        .status(200)
+        .setHeader('Content-Type', 'text/html; charset=utf-8')
+        .send(html);
     });
   } else {
     const { createServer: createViteServer } = await import('vite');
@@ -421,6 +612,25 @@ async function createServer() {
       server: { middlewareMode: true },
       appType: 'spa',
     });
+
+    app.get(['/', '/index.html'], async (req, res, next) => {
+      try {
+        const templatePath = path.resolve(__dirname, 'index.html');
+        const rawTemplate = fs.readFileSync(templatePath, 'utf-8');
+        const transformed = await vite.transformIndexHtml(
+          req.originalUrl,
+          rawTemplate
+        );
+        const html = injectOpenGraphHtml(transformed, req);
+        res
+          .status(200)
+          .setHeader('Content-Type', 'text/html; charset=utf-8')
+          .end(html);
+      } catch (err) {
+        next(err);
+      }
+    });
+
     app.use(vite.middlewares);
   }
 

@@ -5,6 +5,7 @@ import {
   faNewspaper,
   faRotateRight,
   faSearch,
+  faShareNodes,
   faSun,
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
@@ -19,6 +20,7 @@ export const Header: React.FC = () => {
     refreshCurrentView,
     isRefreshing,
     setActiveCategory,
+    openShareSite,
   } = useNews();
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
@@ -95,6 +97,16 @@ export const Header: React.FC = () => {
               className={`text-sm ${isRefreshing ? 'animate-spin' : ''}`}
             />
             <span className="hidden sm:inline">Refresh</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={openShareSite}
+            aria-label="Share Briefly"
+            title="Share Briefly"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 transition-colors"
+          >
+            <FontAwesomeIcon icon={faShareNodes} className="text-sm" />
           </button>
 
           <button

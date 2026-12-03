@@ -11,6 +11,7 @@ import {
   ArticleItem,
   RSSCategory,
   RSSSource,
+  ShareTarget,
   ThemeMode,
 } from '../types/rss';
 import {
@@ -19,6 +20,10 @@ import {
   getCuratedAllSources,
 } from '../services/rssService';
 import { showMonochromeAlert, showMonochromeToast } from '../utils/alert';
+import {
+  decodeSharedArticle,
+  syncDocumentMetaTags,
+} from '../utils/share';
 
 interface NewsContextValue {
   categories: RSSCategory[];
@@ -32,11 +37,15 @@ interface NewsContextValue {
   loading: boolean;
   isRefreshing: boolean;
   selectedArticle: ArticleItem | null;
+  shareTarget: ShareTarget;
   theme: ThemeMode;
   setActiveCategory: (categoryId: string) => void;
   setActiveSource: (sourceId: string) => void;
   setSearchQuery: (query: string) => void;
   setSelectedArticle: (article: ArticleItem | null) => void;
+  openShareArticle: (article: ArticleItem) => void;
+  openShareSite: () => void;
+  closeShare: () => void;
   toggleTheme: () => void;
   refreshCurrentView: () => Promise<void>;
 }
@@ -52,6 +61,14 @@ function getInitialTheme(): ThemeMode {
   return 'light';
 }
 
+function getInitialSharedArticle(): ArticleItem | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get('story');
+  if (!token) return null;
+  return decodeSharedArticle(token);
+}
+
 export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -65,9 +82,9 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
   >({});
   const [loading, setLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
-  const [selectedArticle, setSelectedArticle] = useState<ArticleItem | null>(
-    null
-  );
+  const [selectedArticle, setSelectedArticleState] =
+    useState<ArticleItem | null>(getInitialSharedArticle);
+  const [shareTarget, setShareTarget] = useState<ShareTarget>(null);
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
 
   const cacheRef = useRef<Record<string, ArticleItem[]>>({});
@@ -82,6 +99,11 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
     }
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   }, [theme]);
+
+  // Keep document Open Graph & Twitter Card meta tags synced with active article
+  useEffect(() => {
+    syncDocumentMetaTags(selectedArticle);
+  }, [selectedArticle]);
 
   // Network offline alert per BRD/PRD
   useEffect(() => {
@@ -218,6 +240,33 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
     });
   }, [activeCategory, categories, sources, loadCategoryFeeds]);
 
+  const setSelectedArticle = useCallback((article: ArticleItem | null) => {
+    setSelectedArticleState(article);
+    if (!article && typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('story')) {
+        params.delete('story');
+        const nextQuery = params.toString();
+        const nextUrl = nextQuery
+          ? `${window.location.pathname}?${nextQuery}`
+          : window.location.pathname;
+        window.history.replaceState({}, '', nextUrl);
+      }
+    }
+  }, []);
+
+  const openShareArticle = useCallback((article: ArticleItem) => {
+    setShareTarget({ type: 'article', article });
+  }, []);
+
+  const openShareSite = useCallback(() => {
+    setShareTarget({ type: 'site' });
+  }, []);
+
+  const closeShare = useCallback(() => {
+    setShareTarget(null);
+  }, []);
+
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
   }, []);
@@ -260,11 +309,15 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
       loading,
       isRefreshing,
       selectedArticle,
+      shareTarget,
       theme,
       setActiveCategory,
       setActiveSource,
       setSearchQuery,
       setSelectedArticle,
+      openShareArticle,
+      openShareSite,
+      closeShare,
       toggleTheme,
       refreshCurrentView,
     }),
@@ -280,8 +333,13 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
       loading,
       isRefreshing,
       selectedArticle,
+      shareTarget,
       theme,
       setActiveCategory,
+      setSelectedArticle,
+      openShareArticle,
+      openShareSite,
+      closeShare,
       refreshCurrentView,
       toggleTheme,
     ]

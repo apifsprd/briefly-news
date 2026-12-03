@@ -5,5 +5,13 @@
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#111111"
+  "theme_color": "#111111",
+  "icons": [
+    {
+      "src": "/assets/aistudio/B_d47b179a.png",
+      "sizes": "2000x2000",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
