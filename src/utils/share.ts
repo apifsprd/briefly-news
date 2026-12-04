@@ -53,14 +53,14 @@ export function sanitizeHttpUrl(raw?: string): string | undefined {
 
 export function encodeSharedArticle(article: ArticleItem): string {
   const payload: CompactSharedPayload = {
-    t: article.title.slice(0, 180),
-    d: article.description.slice(0, 260),
+    t: article.title.slice(0, 140),
+    d: article.description.slice(0, 160),
     u: article.link,
     ...(sanitizeHttpUrl(article.imageUrl)
       ? { i: sanitizeHttpUrl(article.imageUrl) }
       : {}),
-    s: article.sourceName.slice(0, 80),
-    c: article.categoryName.slice(0, 60),
+    s: article.sourceName.slice(0, 60),
+    c: article.categoryName.slice(0, 40),
     p: article.pubDate,
   };
   return toBase64Url(JSON.stringify(payload));
@@ -173,10 +173,15 @@ export function syncDocumentMetaTags(article: ArticleItem | null): void {
     setMetaTag('property', 'og:title', article.title);
     setMetaTag('property', 'og:description', description);
     setMetaTag('property', 'og:image', ogImage);
+    setMetaTag('property', 'og:image:url', ogImage);
+    if (ogImage.startsWith('https://')) {
+      setMetaTag('property', 'og:image:secure_url', ogImage);
+    }
     setMetaTag('property', 'og:image:alt', validImage ? article.title : 'Briefly — Your Daily Brief, Straight From The Sources.');
     setMetaTag('property', 'og:url', shareUrl);
     setMetaTag('name', 'twitter:title', article.title);
     setMetaTag('name', 'twitter:description', description);
+    setMetaTag('name', 'twitter:url', shareUrl);
     setMetaTag('name', 'twitter:image', ogImage);
     setMetaTag('name', 'twitter:image:alt', validImage ? article.title : 'Briefly — Your Daily Brief, Straight From The Sources.');
   } else {
@@ -187,10 +192,15 @@ export function syncDocumentMetaTags(article: ArticleItem | null): void {
     setMetaTag('property', 'og:title', DEFAULT_SITE_TITLE);
     setMetaTag('property', 'og:description', DEFAULT_SITE_DESCRIPTION);
     setMetaTag('property', 'og:image', defaultImage);
+    setMetaTag('property', 'og:image:url', defaultImage);
+    if (defaultImage.startsWith('https://')) {
+      setMetaTag('property', 'og:image:secure_url', defaultImage);
+    }
     setMetaTag('property', 'og:image:alt', 'Briefly — Your Daily Brief, Straight From The Sources.');
     setMetaTag('property', 'og:url', homeUrl);
     setMetaTag('name', 'twitter:title', DEFAULT_SITE_TITLE);
     setMetaTag('name', 'twitter:description', DEFAULT_SITE_DESCRIPTION);
+    setMetaTag('name', 'twitter:url', homeUrl);
     setMetaTag('name', 'twitter:image', defaultImage);
     setMetaTag('name', 'twitter:image:alt', 'Briefly — Your Daily Brief, Straight From The Sources.');
   }

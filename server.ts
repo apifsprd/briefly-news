@@ -456,7 +456,11 @@ function injectOpenGraphHtml(html: string, req: express.Request): string {
   const ogDescription = story ? story.description : DEFAULT_SITE_DESCRIPTION;
   const ogType = story ? 'article' : 'website';
   const hasArticleImage = Boolean(story?.imageUrl);
-  const ogImage = story?.imageUrl || defaultOgImage;
+  const ogImage = hasArticleImage
+    ? origin
+      ? `${origin}/api/og-image?url=${encodeURIComponent(story!.imageUrl!)}`
+      : `/api/og-image?url=${encodeURIComponent(story!.imageUrl!)}`
+    : defaultOgImage;
   const ogImageAlt = hasArticleImage
     ? story!.title
     : 'Briefly — Your Daily Brief, Straight From The Sources.';
@@ -478,6 +482,19 @@ function injectOpenGraphHtml(html: string, req: express.Request): string {
   );
   nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:url', pageUrl);
   nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:image', ogImage);
+  nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:image:url', ogImage);
+
+  if (ogImage.startsWith('https://')) {
+    nextHtml = replaceMetaByAttr(
+      nextHtml,
+      'property',
+      'og:image:secure_url',
+      ogImage
+    );
+  } else {
+    nextHtml = removeMetaByAttr(nextHtml, 'property', 'og:image:secure_url');
+  }
+
   nextHtml = replaceMetaByAttr(
     nextHtml,
     'property',
@@ -486,9 +503,16 @@ function injectOpenGraphHtml(html: string, req: express.Request): string {
   );
 
   if (hasArticleImage) {
+    nextHtml = removeMetaByAttr(nextHtml, 'property', 'og:image:type');
     nextHtml = removeMetaByAttr(nextHtml, 'property', 'og:image:width');
     nextHtml = removeMetaByAttr(nextHtml, 'property', 'og:image:height');
   } else {
+    nextHtml = replaceMetaByAttr(
+      nextHtml,
+      'property',
+      'og:image:type',
+      'image/png'
+    );
     nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:image:width', '1200');
     nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:image:height', '630');
   }
@@ -506,6 +530,7 @@ function injectOpenGraphHtml(html: string, req: express.Request): string {
     'twitter:description',
     ogDescription
   );
+  nextHtml = replaceMetaByAttr(nextHtml, 'name', 'twitter:url', pageUrl);
   nextHtml = replaceMetaByAttr(nextHtml, 'name', 'twitter:image', ogImage);
   nextHtml = replaceMetaByAttr(
     nextHtml,
@@ -530,6 +555,136 @@ function injectOpenGraphHtml(html: string, req: express.Request): string {
 async function createServer() {
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
+
+  const OG_MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+  const OG_ALLOWED_IMAGE_TYPES = new Set([
+    'image/jpeg',
+    'image/jpg',
+    'image/png',
+    'image/webp',
+    'image/gif',
+  ]);
+
+  const isDisallowedOgHost = (hostname: string): boolean => {
+    const lower = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (
+      !lower ||
+      lower === 'localhost' ||
+      lower.endsWith('.localhost') ||
+      lower.endsWith('.local') ||
+      lower.endsWith('.internal') ||
+      lower === '::1' ||
+      lower.startsWith('fe80:') ||
+      lower.startsWith('fc') ||
+      lower.startsWith('fd')
+    ) {
+      return true;
+    }
+    const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(lower);
+    if (ipv4) {
+      const a = Number(ipv4[1]);
+      const b = Number(ipv4[2]);
+      if (
+        a === 0 ||
+        a === 10 ||
+        a === 127 ||
+        (a === 169 && b === 254) ||
+        (a === 172 && b >= 16 && b <= 31) ||
+        (a === 192 && b === 168) ||
+        a >= 224
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  const sendDefaultOgImage = (res: express.Response) => {
+    const candidates = [
+      path.resolve(__dirname, 'public/assets/aistudio/Briefly_5e3741af.png'),
+      path.resolve(__dirname, 'dist/assets/aistudio/Briefly_5e3741af.png'),
+    ];
+    const existing = candidates.find((p) => fs.existsSync(p));
+    if (existing) {
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.sendFile(existing);
+      return;
+    }
+    res.status(404).end();
+  };
+
+  app.get('/api/og-image', async (req, res) => {
+    const rawUrl = String(req.query.url || '').trim();
+    let targetUrl: URL | null = null;
+    try {
+      const parsed = new URL(rawUrl);
+      if (
+        (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+        !isDisallowedOgHost(parsed.hostname)
+      ) {
+        targetUrl = parsed;
+      }
+    } catch {
+      targetUrl = null;
+    }
+
+    if (!targetUrl) {
+      sendDefaultOgImage(res);
+      return;
+    }
+
+    try {
+      const upstream = await fetch(targetUrl.toString(), {
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+          Accept: 'image/jpeg,image/png,image/webp,image/gif;q=0.9,*/*;q=0.8',
+        },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(4500),
+      });
+
+      if (!upstream.ok) {
+        sendDefaultOgImage(res);
+        return;
+      }
+
+      const rawType = (upstream.headers.get('content-type') || '')
+        .split(';')[0]
+        .trim()
+        .toLowerCase();
+
+      if (!OG_ALLOWED_IMAGE_TYPES.has(rawType)) {
+        sendDefaultOgImage(res);
+        return;
+      }
+
+      const contentLength = Number(upstream.headers.get('content-length') || 0);
+      if (contentLength > OG_MAX_IMAGE_BYTES) {
+        sendDefaultOgImage(res);
+        return;
+      }
+
+      const arrayBuf = await upstream.arrayBuffer();
+      if (arrayBuf.byteLength === 0 || arrayBuf.byteLength > OG_MAX_IMAGE_BYTES) {
+        sendDefaultOgImage(res);
+        return;
+      }
+
+      res.setHeader(
+        'Content-Type',
+        rawType === 'image/jpg' ? 'image/jpeg' : rawType
+      );
+      res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.status(200).send(Buffer.from(arrayBuf));
+    } catch {
+      sendDefaultOgImage(res);
+    }
+  });
 
   app.get('/api/feed', async (req, res) => {
     const feedUrl = String(req.query.url || '').trim();
