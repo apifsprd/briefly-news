@@ -9,6 +9,10 @@
           "url": "https://www.antaranews.com/rss/ekonomi.xml"
         },
         {
+          "name": "Channel News Asia Indonesia",
+          "url": "https://www.cna.id/api/v1/rss-outbound-feed?_format=xml&category=3321"
+        },
+        {
           "name": "Rakyat Merdeka",
           "url": "https://rm.id/rss-rakyat-merdeka/ekonomi-bisnis"
         },
@@ -25,6 +29,10 @@
         {
           "name": "Antara",
           "url": "https://www.antaranews.com/rss/dunia.xml"
+        },
+        {
+          "name": "Channel News Asia Indonesia",
+          "url": "https://www.cna.id/api/v1/rss-outbound-feed?_format=xml&category=3136"
         },
         {
           "name": "Rakyat Merdeka",
@@ -57,6 +65,10 @@
         {
           "name": "Antara",
           "url": "https://www.antaranews.com/rss/olahraga.xml"
+        },
+        {
+          "name": "Channel News Asia Indonesia",
+          "url": "https://www.cna.id/api/v1/rss-outbound-feed?_format=xml&category=3246"
         },
         {
           "name": "Wartawan.co.id",
