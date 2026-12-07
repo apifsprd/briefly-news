@@ -22,6 +22,7 @@ import {
 import { showMonochromeAlert, showMonochromeToast } from '../utils/alert';
 import {
   decodeSharedArticle,
+  encodeSharedArticle,
   syncDocumentMetaTags,
 } from '../utils/share';
 
@@ -242,16 +243,18 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const setSelectedArticle = useCallback((article: ArticleItem | null) => {
     setSelectedArticleState(article);
-    if (!article && typeof window !== 'undefined') {
+    if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      if (params.has('story')) {
+      if (article) {
+        params.set('story', encodeSharedArticle(article));
+      } else {
         params.delete('story');
-        const nextQuery = params.toString();
-        const nextUrl = nextQuery
-          ? `${window.location.pathname}?${nextQuery}`
-          : window.location.pathname;
-        window.history.replaceState({}, '', nextUrl);
       }
+      const nextQuery = params.toString();
+      const nextUrl = nextQuery
+        ? `${window.location.pathname}?${nextQuery}`
+        : window.location.pathname;
+      window.history.replaceState({}, '', nextUrl);
     }
   }, []);
 
