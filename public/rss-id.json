@@ -1,0 +1,140 @@
+{
+  "categories": [
+    {
+      "id": "bisnis",
+      "name": "Bisnis & Ekonomi",
+      "feeds": [
+        {
+          "name": "Antara",
+          "url": "https://www.antaranews.com/rss/ekonomi.xml"
+        },
+        {
+          "name": "Rakyat Merdeka",
+          "url": "https://rm.id/rss-rakyat-merdeka/ekonomi-bisnis"
+        },
+        {
+          "name": "Wartawan.co.id",
+          "url": "https://wartawan.co.id/rss/category-id/18"
+        }
+      ]
+    },
+    {
+      "id": "dunia",
+      "name": "Dunia",
+      "feeds": [
+        {
+          "name": "Antara",
+          "url": "https://www.antaranews.com/rss/dunia.xml"
+        },
+        {
+          "name": "Rakyat Merdeka",
+          "url": "https://rm.id/rss-rakyat-merdeka/internasional"
+        },
+        {
+          "name": "Wartawan.co.id",
+          "url": "https://wartawan.co.id/rss/category-id/41"
+        }
+      ]
+    },
+    {
+      "id": "hukum",
+      "name": "Hukum",
+      "feeds": [
+        {
+          "name": "Antara",
+          "url": "https://www.antaranews.com/rss/hukum.xml"
+        },
+        {
+          "name": "Wartawan.co.id",
+          "url": "https://wartawan.co.id/rss/category-id/17"
+        }
+      ]
+    },
+    {
+      "id": "olahraga",
+      "name": "Olahraga",
+      "feeds": [
+        {
+          "name": "Antara",
+          "url": "https://www.antaranews.com/rss/olahraga.xml"
+        },
+        {
+          "name": "Wartawan.co.id",
+          "url": "https://wartawan.co.id/rss/category-id/12"
+        }
+      ]
+    },
+    {
+      "id": "otomotif",
+      "name": "Otomotif",
+      "feeds": [
+        {
+          "name": "Antara",
+          "url": "https://www.antaranews.com/rss/otomotif.xml"
+        }
+      ]
+    },
+    {
+      "id": "pasar",
+      "name": "Pasar",
+      "feeds": [
+        {
+          "name": "Investing.com",
+          "url": "https://id.investing.com/rss/news_12.rss"
+        }
+      ]
+    },
+    {
+      "id": "politik",
+      "name": "Politik",
+      "feeds": [
+        {
+          "name": "Antara",
+          "url": "https://www.antaranews.com/rss/politik.xml"
+        },
+        {
+          "name": "Wartawan.co.id",
+          "url": "https://wartawan.co.id/rss/category-id/21"
+        }
+      ]
+    },
+    {
+      "id": "sepakbola-internasional",
+      "name": "Sepakbola Internasional",
+      "feeds": [
+        {
+          "name": "Antara",
+          "url": "https://www.antaranews.com/rss/sepakbola-internasional.xml"
+        }
+      ]
+    },
+    {
+      "id": "sepakbola-indonesia",
+      "name": "Sepakbola Nasional",
+      "feeds": [
+        {
+          "name": "Antara",
+          "url": "https://www.antaranews.com/rss/sepakbola-liga-indonesia.xml"
+        },
+        {
+          "name": "Wartawan.co.id",
+          "url": "https://wartawan.co.id/rss/category-id/31"
+        }
+      ]
+    },
+    {
+      "id": "tekno",
+      "name": "Teknologi",
+      "feeds": [
+        {
+          "name": "Antara",
+          "url": "https://www.antaranews.com/rss/tekno.xml"
+        },
+        {
+          "name": "Wartawan.co.id",
+          "url": "https://wartawan.co.id/rss/category-id/19"
+        }
+      ]
+    }
+  ]
+}
