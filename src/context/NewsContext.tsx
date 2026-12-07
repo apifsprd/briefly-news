@@ -9,10 +9,12 @@ import React, {
 } from 'react';
 import {
   ArticleItem,
+  RegionCode,
   RSSCategory,
   RSSSource,
   ShareTarget,
   ThemeMode,
+  TimezoneCode,
 } from '../types/rss';
 import {
   fetchBatchSources,
@@ -27,6 +29,10 @@ import {
 } from '../utils/share';
 
 interface NewsContextValue {
+  region: RegionCode;
+  setRegion: (region: RegionCode) => void;
+  timezone: TimezoneCode;
+  setTimezone: (tz: TimezoneCode) => void;
   categories: RSSCategory[];
   sources: RSSSource[];
   activeCategory: string;
@@ -51,15 +57,40 @@ interface NewsContextValue {
   refreshCurrentView: () => Promise<void>;
 }
 
-const NewsContext = createContext<NewsContextValue | undefined>(undefined);
+export const NewsContext = createContext<NewsContextValue | undefined>(
+  undefined
+);
 
 const THEME_STORAGE_KEY = 'briefly-theme';
+const REGION_STORAGE_KEY = 'briefly_region';
+const TIMEZONE_STORAGE_KEY = 'briefly_timezone';
 
 function getInitialTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'light';
   const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
   if (stored === 'dark' || stored === 'light') return stored;
   return 'light';
+}
+
+function getInitialRegion(): RegionCode {
+  if (typeof window === 'undefined') return 'ID';
+  const stored = window.localStorage.getItem(REGION_STORAGE_KEY);
+  if (stored === 'ID' || stored === 'GLOBAL') return stored;
+  return 'ID';
+}
+
+function getInitialTimezone(): TimezoneCode {
+  if (typeof window === 'undefined') return 'WIB';
+  const stored = window.localStorage.getItem(TIMEZONE_STORAGE_KEY);
+  if (
+    stored === 'WIB' ||
+    stored === 'ET' ||
+    stored === 'UK' ||
+    stored === 'UTC'
+  ) {
+    return stored;
+  }
+  return 'WIB';
 }
 
 function getInitialSharedArticle(): ArticleItem | null {
@@ -70,9 +101,16 @@ function getInitialSharedArticle(): ArticleItem | null {
   return decodeSharedArticle(token);
 }
 
+function getCacheKey(region: RegionCode, categoryId: string): string {
+  return `${region}:${categoryId}`;
+}
+
 export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
+  const [region, setRegionState] = useState<RegionCode>(getInitialRegion);
+  const [timezone, setTimezoneState] =
+    useState<TimezoneCode>(getInitialTimezone);
   const [categories, setCategories] = useState<RSSCategory[]>([]);
   const [sources, setSources] = useState<RSSSource[]>([]);
   const [activeCategory, setActiveCategoryState] = useState<string>('all');
@@ -89,6 +127,14 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
 
   const cacheRef = useRef<Record<string, ArticleItem[]>>({});
+  const directoryCacheRef = useRef<
+    Partial<Record<RegionCode, { categories: RSSCategory[]; sources: RSSSource[] }>>
+  >({});
+  const activeRegionRef = useRef<RegionCode>(region);
+
+  useEffect(() => {
+    activeRegionRef.current = region;
+  }, [region]);
 
   // Sync Tailwind dark class on <html>
   useEffect(() => {
@@ -106,7 +152,7 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
     syncDocumentMetaTags(selectedArticle);
   }, [selectedArticle]);
 
-  // Network offline alert per BRD/PRD
+  // Network offline alert
   useEffect(() => {
     const handleOffline = () => {
       showMonochromeAlert(
@@ -121,22 +167,28 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const loadCategoryFeeds = useCallback(
     async (
+      targetRegion: RegionCode,
       categoryId: string,
       loadedCategories: RSSCategory[],
       loadedSources: RSSSource[],
       options?: { forceRefresh?: boolean }
     ) => {
       const force = Boolean(options?.forceRefresh);
+      const cacheKey = getCacheKey(targetRegion, categoryId);
 
-      if (!force && cacheRef.current[categoryId]) {
-        setLoading(false);
+      if (!force && cacheRef.current[cacheKey]) {
+        if (activeRegionRef.current === targetRegion) {
+          setLoading(false);
+        }
         return;
       }
 
-      if (force) {
-        setIsRefreshing(true);
-      } else {
-        setLoading(true);
+      if (activeRegionRef.current === targetRegion) {
+        if (force) {
+          setIsRefreshing(true);
+        } else {
+          setLoading(true);
+        }
       }
 
       try {
@@ -146,19 +198,23 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
             : loadedSources.filter((src) => src.categoryId === categoryId);
 
         if (targetSources.length === 0) {
-          cacheRef.current[categoryId] = [];
-          setArticlesByCategory((prev) => ({ ...prev, [categoryId]: [] }));
+          cacheRef.current[cacheKey] = [];
+          setArticlesByCategory((prev) => ({ ...prev, [cacheKey]: [] }));
           return;
         }
 
         const { articles, failedSources, apiUnavailable } =
-          await fetchBatchSources(targetSources, force);
+          await fetchBatchSources(targetSources, force, targetRegion);
 
-        cacheRef.current[categoryId] = articles;
+        cacheRef.current[cacheKey] = articles;
         setArticlesByCategory((prev) => ({
           ...prev,
-          [categoryId]: articles,
+          [cacheKey]: articles,
         }));
+
+        if (activeRegionRef.current !== targetRegion) {
+          return;
+        }
 
         if (apiUnavailable) {
           showMonochromeAlert(
@@ -182,30 +238,57 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
           showMonochromeToast('Headlines updated', 'success');
         }
       } catch {
-        showMonochromeAlert(
-          'Feed Error',
-          'An unexpected error occurred while fetching RSS headlines.',
-          'error'
-        );
+        if (activeRegionRef.current === targetRegion) {
+          showMonochromeAlert(
+            'Feed Error',
+            'An unexpected error occurred while fetching RSS headlines.',
+            'error'
+          );
+        }
       } finally {
-        setLoading(false);
-        setIsRefreshing(false);
+        if (activeRegionRef.current === targetRegion) {
+          setLoading(false);
+          setIsRefreshing(false);
+        }
       }
     },
     []
   );
 
-  // Initial load of rss.json and curated 'all' feed
+  // Load regional RSS directory and curated 'all' feed whenever region changes
   useEffect(() => {
     let active = true;
+    const targetRegion = region;
+
     (async () => {
+      const cachedDir = directoryCacheRef.current[targetRegion];
+      const initialCacheKey = getCacheKey(targetRegion, 'all');
+
+      if (cachedDir) {
+        setCategories(cachedDir.categories);
+        setSources(cachedDir.sources);
+      } else {
+        setCategories([]);
+        setSources([]);
+      }
+
+      if (!cacheRef.current[initialCacheKey]) {
+        setLoading(true);
+      }
+
       try {
-        const { categories: dirs, sources: flatSources } =
-          await fetchRSSDirectory();
+        const dir = cachedDir ?? (await fetchRSSDirectory(targetRegion));
         if (!active) return;
-        setCategories(dirs);
-        setSources(flatSources);
-        await loadCategoryFeeds('all', dirs, flatSources);
+
+        directoryCacheRef.current[targetRegion] = dir;
+        setCategories(dir.categories);
+        setSources(dir.sources);
+        await loadCategoryFeeds(
+          targetRegion,
+          'all',
+          dir.categories,
+          dir.sources
+        );
       } catch {
         if (!active) return;
         setLoading(false);
@@ -220,7 +303,32 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
     return () => {
       active = false;
     };
-  }, [loadCategoryFeeds]);
+  }, [region, loadCategoryFeeds]);
+
+  const setRegion = useCallback(
+    (newRegion: RegionCode) => {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(REGION_STORAGE_KEY, newRegion);
+      }
+      if (newRegion === region) return;
+
+      const cachedDir = directoryCacheRef.current[newRegion];
+      setCategories(cachedDir ? cachedDir.categories : []);
+      setSources(cachedDir ? cachedDir.sources : []);
+      setActiveCategoryState('all');
+      setActiveSource('all');
+      setRegionState(newRegion);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [region]
+  );
+
+  const setTimezone = useCallback((newTz: TimezoneCode) => {
+    setTimezoneState(newTz);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(TIMEZONE_STORAGE_KEY, newTz);
+    }
+  }, []);
 
   const setActiveCategory = useCallback(
     (categoryId: string) => {
@@ -228,18 +336,18 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
       setActiveSource('all');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (categories.length > 0) {
-        void loadCategoryFeeds(categoryId, categories, sources);
+        void loadCategoryFeeds(region, categoryId, categories, sources);
       }
     },
-    [categories, sources, loadCategoryFeeds]
+    [region, categories, sources, loadCategoryFeeds]
   );
 
   const refreshCurrentView = useCallback(async () => {
     if (categories.length === 0) return;
-    await loadCategoryFeeds(activeCategory, categories, sources, {
+    await loadCategoryFeeds(region, activeCategory, categories, sources, {
       forceRefresh: true,
     });
-  }, [activeCategory, categories, sources, loadCategoryFeeds]);
+  }, [region, activeCategory, categories, sources, loadCategoryFeeds]);
 
   const setSelectedArticle = useCallback((article: ArticleItem | null) => {
     setSelectedArticleState(article);
@@ -274,23 +382,50 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
   }, []);
 
+  const activeCacheKey = getCacheKey(region, activeCategory);
   const articles = useMemo(
-    () => articlesByCategory[activeCategory] || [],
-    [articlesByCategory, activeCategory]
+    () => articlesByCategory[activeCacheKey] || [],
+    [articlesByCategory, activeCacheKey]
   );
 
   const availableSourcesInView = useMemo(() => {
+    const regionPrefix = `${region.toLowerCase()}-`;
+    const regionalSources = sources.filter((src) =>
+      src.id.startsWith(regionPrefix)
+    );
+
     if (activeCategory === 'all') {
-      return getCuratedAllSources(categories, sources, 3);
+      const curated = getCuratedAllSources(categories, regionalSources, 3);
+      const seenNames = new Set<string>();
+      const uniquePublishers: RSSSource[] = [];
+
+      for (const src of curated) {
+        const normalized = src.name.trim().toLowerCase();
+        if (seenNames.has(normalized)) continue;
+        seenNames.add(normalized);
+        uniquePublishers.push({
+          ...src,
+          id: `pub:${src.name}`,
+        });
+      }
+
+      return uniquePublishers;
     }
-    return sources.filter((src) => src.categoryId === activeCategory);
-  }, [activeCategory, categories, sources]);
+
+    return regionalSources.filter((src) => src.categoryId === activeCategory);
+  }, [region, activeCategory, categories, sources]);
 
   const filteredArticles = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return articles.filter((item) => {
-      if (activeSource !== 'all' && item.sourceId !== activeSource) {
-        return false;
+      if (activeSource !== 'all') {
+        if (activeSource.startsWith('pub:')) {
+          if (item.sourceName !== activeSource.slice(4)) {
+            return false;
+          }
+        } else if (item.sourceId !== activeSource) {
+          return false;
+        }
       }
       if (query && !item.title.toLowerCase().includes(query)) {
         return false;
@@ -301,6 +436,10 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const value = useMemo<NewsContextValue>(
     () => ({
+      region,
+      setRegion,
+      timezone,
+      setTimezone,
       categories,
       sources,
       activeCategory,
@@ -325,6 +464,10 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
       refreshCurrentView,
     }),
     [
+      region,
+      setRegion,
+      timezone,
+      setTimezone,
       categories,
       sources,
       activeCategory,

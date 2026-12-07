@@ -6,7 +6,8 @@ import {
   faShareNodes,
 } from '@fortawesome/free-solid-svg-icons';
 import { ArticleItem } from '../types/rss';
-import { formatRelativeTime } from '../utils/date';
+import { useNews } from '../context/NewsContext';
+import { formatToTimezone } from '../utils/dateFormatter';
 import { ArticleImage } from './ArticleImage';
 
 interface NewsCardProps {
@@ -24,6 +25,8 @@ export const NewsCard: React.FC<NewsCardProps> = ({
   onShare,
   className = '',
 }) => {
+  const { timezone } = useNews();
+
   return (
     <motion.article
       initial={{ opacity: 0, y: 10 }}
@@ -65,7 +68,7 @@ export const NewsCard: React.FC<NewsCardProps> = ({
             dateTime={article.pubDate}
             className="font-mono tabular-nums"
           >
-            {formatRelativeTime(article.timestamp)}
+            {formatToTimezone(article.pubDate, timezone)}
           </time>
         </div>
 

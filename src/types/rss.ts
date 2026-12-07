@@ -1,17 +1,32 @@
-export interface RSSFeedEntry {
+export type RegionCode = 'ID' | 'GLOBAL';
+
+export type TimezoneCode = 'WIB' | 'ET' | 'UK' | 'UTC';
+
+export interface TimezoneOption {
+  code: TimezoneCode;
+  label: string;
+  ianaTimeZone: string;
+  offsetLabel: string;
+}
+
+export interface RSSFeedItem {
   name: string;
   url: string;
 }
 
+export type RSSFeedEntry = RSSFeedItem;
+
 export interface RSSCategory {
   id: string;
   name: string;
-  feeds: RSSFeedEntry[];
+  feeds: RSSFeedItem[];
 }
 
-export interface RSSDirectory {
+export interface RSSDirectorySchema {
   categories: RSSCategory[];
 }
+
+export type RSSDirectory = RSSDirectorySchema;
 
 export interface RSSSource {
   id: string;
@@ -33,6 +48,7 @@ export interface ArticleItem {
   sourceName: string;
   categoryId: string;
   categoryName: string;
+  region?: RegionCode;
 }
 
 export interface FeedApiResponse {
@@ -47,4 +63,3 @@ export type ShareTarget =
   | { type: 'site' }
   | { type: 'article'; article: ArticleItem }
   | null;
-

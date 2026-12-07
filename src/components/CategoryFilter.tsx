@@ -1,8 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { useNews } from '../context/NewsContext';
+import { RegionSwitcher } from './RegionSwitcher';
+import { TimezoneSelector } from './TimezoneSelector';
 
 export const CategoryFilter: React.FC = () => {
   const {
+    region,
     categories,
     activeCategory,
     setActiveCategory,
@@ -44,6 +47,11 @@ export const CategoryFilter: React.FC = () => {
   };
 
   useEffect(() => {
+    categoryTrackRef.current?.scrollTo({ left: 0 });
+    sourceTrackRef.current?.scrollTo({ left: 0 });
+  }, [region]);
+
+  useEffect(() => {
     scrollActiveIntoTrack(categoryTrackRef.current, '[aria-selected="true"]');
   }, [activeCategory, categories.length]);
 
@@ -70,47 +78,54 @@ export const CategoryFilter: React.FC = () => {
       aria-label="News filters"
       className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 sm:py-2 grid grid-cols-1 lg:grid-cols-2 gap-1 lg:gap-6 items-center">
-        {/* Column 1 / Row 1: Categories */}
-        <div
-          ref={categoryTrackRef}
-          role="tablist"
-          aria-label="Categories"
-          className={`${trackClassName} border-b border-zinc-100 dark:border-zinc-900 lg:border-b-0`}
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeCategory === 'all'}
-            onClick={() => setActiveCategory('all')}
-            className={getTextLinkClassName(activeCategory === 'all')}
-          >
-            All
-          </button>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 sm:py-2 flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-5">
+        {/* Row 1 (mobile) / Left + Center (desktop): Region & Timezone on far left + Categories */}
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 lg:flex-1 border-b border-zinc-100 dark:border-zinc-900 lg:border-b-0">
+          <div className="flex items-center gap-1.5 shrink-0 pr-2.5 sm:pr-3 border-r border-zinc-200 dark:border-zinc-800">
+            <RegionSwitcher />
+            <TimezoneSelector />
+          </div>
 
-          {categories.map((category) => {
-            const isActive = activeCategory === category.id;
-            return (
-              <button
-                key={category.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setActiveCategory(category.id)}
-                className={getTextLinkClassName(isActive)}
-              >
-                {category.name}
-              </button>
-            );
-          })}
+          <div
+            ref={categoryTrackRef}
+            role="tablist"
+            aria-label="Categories"
+            className={`${trackClassName} flex-1`}
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeCategory === 'all'}
+              onClick={() => setActiveCategory('all')}
+              className={getTextLinkClassName(activeCategory === 'all')}
+            >
+              All
+            </button>
+
+            {categories.map((category) => {
+              const isActive = activeCategory === category.id;
+              return (
+                <button
+                  key={category.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveCategory(category.id)}
+                  className={getTextLinkClassName(isActive)}
+                >
+                  {category.name}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Column 2 / Row 2: Sources */}
+        {/* Row 2 (mobile) / Right (desktop): Sources */}
         <div
           ref={sourceTrackRef}
           role="group"
           aria-label="Sources"
-          className={`${trackClassName} lg:border-l lg:border-zinc-200 lg:dark:border-zinc-800 lg:pl-6`}
+          className={`${trackClassName} lg:flex-1 lg:border-l lg:border-zinc-200 lg:dark:border-zinc-800 lg:pl-5`}
         >
           <button
             type="button"

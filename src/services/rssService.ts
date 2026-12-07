@@ -1,8 +1,9 @@
 import {
   ArticleItem,
   FeedApiResponse,
+  RegionCode,
   RSSCategory,
-  RSSDirectory,
+  RSSDirectorySchema,
   RSSSource,
 } from '../types/rss';
 
@@ -13,22 +14,25 @@ function slugify(value: string): string {
     .replace(/^-|-$/g, '');
 }
 
-export async function fetchRSSDirectory(): Promise<{
+export async function fetchRSSDirectory(region: RegionCode = 'ID'): Promise<{
   categories: RSSCategory[];
   sources: RSSSource[];
 }> {
-  const response = await fetch('/rss.json');
+  const fileName = region === 'ID' ? 'rss-id.json' : 'rss.json';
+  const response = await fetch(`/${fileName}`);
+
   if (!response.ok) {
-    throw new Error('Failed to load RSS directory configuration.');
+    throw new Error(`Gagal memuat direktori RSS untuk wilayah ${region}`);
   }
-  const data = (await response.json()) as RSSDirectory;
+
+  const data = (await response.json()) as RSSDirectorySchema;
   const categories = data.categories || [];
   const sources: RSSSource[] = [];
 
   for (const cat of categories) {
     for (const feed of cat.feeds) {
       sources.push({
-        id: `${cat.id}-${slugify(feed.name)}`,
+        id: `${region.toLowerCase()}-${cat.id}-${slugify(feed.name)}`,
         name: feed.name,
         categoryId: cat.id,
         categoryName: cat.name,
@@ -42,7 +46,8 @@ export async function fetchRSSDirectory(): Promise<{
 
 export async function fetchSourceArticles(
   source: RSSSource,
-  forceRefresh = false
+  forceRefresh = false,
+  region?: RegionCode
 ): Promise<ArticleItem[]> {
   const params = new URLSearchParams({
     url: source.url,
@@ -72,7 +77,10 @@ export async function fetchSourceArticles(
     throw new Error(payload.message || `Unable to parse ${source.name}`);
   }
 
-  return payload.items;
+  return payload.items.map((item) => ({
+    ...item,
+    ...(region ? { region } : {}),
+  }));
 }
 
 export function getCuratedAllSources(
@@ -92,14 +100,15 @@ export function getCuratedAllSources(
 
 export async function fetchBatchSources(
   sources: RSSSource[],
-  forceRefresh = false
+  forceRefresh = false,
+  region?: RegionCode
 ): Promise<{
   articles: ArticleItem[];
   failedSources: string[];
   apiUnavailable: boolean;
 }> {
   const results = await Promise.allSettled(
-    sources.map((source) => fetchSourceArticles(source, forceRefresh))
+    sources.map((source) => fetchSourceArticles(source, forceRefresh, region))
   );
 
   const articles: ArticleItem[] = [];

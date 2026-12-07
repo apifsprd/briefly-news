@@ -45,29 +45,39 @@ const CACHE_TTL_MS = 60 * 1000;
 const feedCache = new Map<string, CacheEntry>();
 
 function loadAllowedUrls(): Set<string> {
-  const candidates = [
-    path.resolve(__dirname, 'public/rss.json'),
-    path.resolve(__dirname, 'dist/rss.json'),
+  const fileNames = ['rss.json', 'rss-id.json'];
+  const baseDirs = [
+    path.resolve(__dirname, 'public'),
+    path.resolve(__dirname, 'dist'),
   ];
-  for (const rssPath of candidates) {
-    try {
-      if (!fs.existsSync(rssPath)) continue;
-      const raw = fs.readFileSync(rssPath, 'utf-8');
-      const directory = JSON.parse(raw) as RSSDirectory;
-      const urls = new Set<string>();
-      for (const category of directory.categories || []) {
-        for (const feed of category.feeds || []) {
-          if (feed.url) {
-            urls.add(feed.url);
+  const urls = new Set<string>();
+
+  for (const baseDir of baseDirs) {
+    let loadedFromDir = false;
+    for (const fileName of fileNames) {
+      const rssPath = path.join(baseDir, fileName);
+      try {
+        if (!fs.existsSync(rssPath)) continue;
+        const raw = fs.readFileSync(rssPath, 'utf-8');
+        const directory = JSON.parse(raw) as RSSDirectory;
+        for (const category of directory.categories || []) {
+          for (const feed of category.feeds || []) {
+            if (feed.url) {
+              urls.add(feed.url);
+              loadedFromDir = true;
+            }
           }
         }
+      } catch {
+        // Ignore invalid or unreadable directory file
       }
-      if (urls.size > 0) return urls;
-    } catch {
-      // Try next candidate
+    }
+    if (loadedFromDir && urls.size > 0) {
+      return urls;
     }
   }
-  return new Set<string>();
+
+  return urls;
 }
 
 const allowedFeedUrls = loadAllowedUrls();

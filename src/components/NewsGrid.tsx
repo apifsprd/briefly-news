@@ -12,7 +12,7 @@ import {
 import { useNews } from '../context/NewsContext';
 import { NewsCard } from './NewsCard';
 import { ArticleImage } from './ArticleImage';
-import { formatRelativeTime } from '../utils/date';
+import { formatToTimezone } from '../utils/dateFormatter';
 
 const PULL_THRESHOLD = 68;
 const MAX_PULL_DISTANCE = 112;
@@ -21,6 +21,7 @@ const PER_CATEGORY_LIMIT = 5;
 
 export const NewsGrid: React.FC = () => {
   const {
+    timezone,
     categories,
     activeCategory,
     activeSource,
@@ -51,10 +52,31 @@ export const NewsGrid: React.FC = () => {
     activeSource === 'all' &&
     searchQuery.trim() === '';
 
-  const latestTenArticles = useMemo(
-    () => filteredArticles.slice(0, TOP_LATEST_LIMIT),
-    [filteredArticles]
-  );
+  const latestTenArticles = useMemo(() => {
+    if (!isFrontPageMode) {
+      return filteredArticles.slice(0, TOP_LATEST_LIMIT);
+    }
+
+    const pickedIds = new Set<string>();
+    const pickedKeys = new Set<string>();
+    const perCategoryLatest = [];
+
+    for (const category of categories) {
+      const newestInCategory = filteredArticles.find((item) => {
+        if (item.categoryId !== category.id) return false;
+        const dedupeKey = `${item.link}::${item.title}`;
+        return !pickedIds.has(item.id) && !pickedKeys.has(dedupeKey);
+      });
+
+      if (newestInCategory) {
+        pickedIds.add(newestInCategory.id);
+        pickedKeys.add(`${newestInCategory.link}::${newestInCategory.title}`);
+        perCategoryLatest.push(newestInCategory);
+      }
+    }
+
+    return perCategoryLatest.sort((a, b) => b.timestamp - a.timestamp);
+  }, [categories, filteredArticles, isFrontPageMode]);
 
   const categorySections = useMemo(() => {
     if (!isFrontPageMode) return [];
@@ -287,7 +309,9 @@ export const NewsGrid: React.FC = () => {
             {loading
               ? 'Loading feeds...'
               : isFrontPageMode
-              ? `Top ${latestTenArticles.length} newest · ${categorySections.length} categories`
+              ? `Latest from ${latestTenArticles.length} ${
+                  latestTenArticles.length === 1 ? 'category' : 'categories'
+                } · ${categorySections.length} desks`
               : `${filteredArticles.length} ${
                   filteredArticles.length === 1 ? 'article' : 'articles'
                 } · ${availableSourcesInView.length} ${
@@ -413,7 +437,10 @@ export const NewsGrid: React.FC = () => {
                             dateTime={latestTenArticles[0].pubDate}
                             className="font-mono tabular-nums"
                           >
-                            {formatRelativeTime(latestTenArticles[0].timestamp)}
+                            {formatToTimezone(
+                              latestTenArticles[0].pubDate,
+                              timezone
+                            )}
                           </time>
                         </div>
 
@@ -579,7 +606,10 @@ export const NewsGrid: React.FC = () => {
                                         dateTime={article.pubDate}
                                         className="font-mono tabular-nums"
                                       >
-                                        {formatRelativeTime(article.timestamp)}
+                                        {formatToTimezone(
+                                          article.pubDate,
+                                          timezone
+                                        )}
                                       </time>
                                     </div>
 

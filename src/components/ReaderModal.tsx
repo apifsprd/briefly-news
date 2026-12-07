@@ -3,11 +3,18 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowUpRightFromSquare,
+  faClock,
   faShareNodes,
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import { ArticleItem } from '../types/rss';
-import { formatFullDate } from '../utils/date';
+import { useNews } from '../context/NewsContext';
+import {
+  formatAllTimezones,
+  formatToTimezone,
+  TIMEZONE_MAP,
+  TIMEZONE_ORDER,
+} from '../utils/dateFormatter';
 import { ArticleImage } from './ArticleImage';
 
 interface ReaderModalProps {
@@ -21,6 +28,9 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
   onClose,
   onShare,
 }) => {
+  const { timezone } = useNews();
+  const allTimezones = article ? formatAllTimezones(article.pubDate) : null;
+
   useEffect(() => {
     if (!article) return;
 
@@ -96,9 +106,44 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
               {article.title}
             </h2>
 
-            <p className="text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400 mb-5">
-              Published {formatFullDate(article.pubDate)}
-            </p>
+            <div className="mb-5 space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
+                <FontAwesomeIcon icon={faClock} className="text-[11px]" />
+                <span>Published {formatToTimezone(article.pubDate, timezone)}</span>
+              </div>
+
+              {allTimezones && (
+                <div
+                  aria-label="Published time across timezones"
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/60"
+                >
+                  {TIMEZONE_ORDER.map((tzCode) => {
+                    const meta = TIMEZONE_MAP[tzCode];
+                    const isActive = timezone === tzCode;
+                    return (
+                      <div
+                        key={tzCode}
+                        className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[11px] ${
+                          isActive
+                            ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 font-semibold'
+                            : 'text-zinc-600 dark:text-zinc-400'
+                        }`}
+                      >
+                        <span className="truncate" title={`${meta.label} (${meta.offsetLabel})`}>
+                          {meta.label}
+                        </span>
+                        <time
+                          dateTime={article.pubDate}
+                          className="font-mono tabular-nums shrink-0"
+                        >
+                          {allTimezones[tzCode]}
+                        </time>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
 
             <ArticleImage
               src={article.imageUrl}
