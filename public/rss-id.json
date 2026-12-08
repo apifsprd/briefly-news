@@ -13,6 +13,22 @@
           "url": "https://www.cna.id/api/v1/rss-outbound-feed?_format=xml&category=3321"
         },
         {
+          "name": "JawaPos",
+          "url": "https://www.jawapos.com/rss/Ekonomi/rss.xml"
+        },
+        {
+          "name": "JawaPos",
+          "url": "https://www.jawapos.com/rss/Bisnis/rss.xml"
+        },
+        {
+          "name": "JawaPos",
+          "url": "https://www.jawapos.com/rss/Finance/rss.xml"
+        },
+        {
+          "name": "Okezone",
+          "url": "https://sindikasi.okezone.com/index.php/rss/11/RSS2.0"
+        },
+        {
           "name": "Rakyat Merdeka",
           "url": "https://rm.id/rss-rakyat-merdeka/ekonomi-bisnis"
         },
@@ -31,8 +47,20 @@
           "url": "https://www.antaranews.com/rss/dunia.xml"
         },
         {
+          "name": "BBC Indonesia",
+          "url": "https://www.bbc.com/indonesia/dunia/index.xml"
+        },
+        {
           "name": "Channel News Asia Indonesia",
           "url": "https://www.cna.id/api/v1/rss-outbound-feed?_format=xml&category=3136"
+        },
+        {
+          "name": "Investing.com",
+          "url": "https://id.investing.com/rss/news_12.rss"
+        },
+        {
+          "name": "JawaPos",
+          "url": "https://www.jawapos.com/rss/internasional/rss.xml"
         },
         {
           "name": "Rakyat Merdeka",
@@ -59,6 +87,16 @@
       ]
     },
     {
+      "id": "kripto",
+      "name": "Kripto",
+      "feeds": [
+        {
+          "name": "JawaPos",
+          "url": "https://www.jawapos.com/rss/kripto/rss.xml"
+        }
+      ]
+    },
+    {
       "id": "olahraga",
       "name": "Olahraga",
       "feeds": [
@@ -67,8 +105,16 @@
           "url": "https://www.antaranews.com/rss/olahraga.xml"
         },
         {
+          "name": "BBC Indonesia",
+          "url": "https://www.bbc.com/indonesia/olahraga/index.xml"
+        },
+        {
           "name": "Channel News Asia Indonesia",
           "url": "https://www.cna.id/api/v1/rss-outbound-feed?_format=xml&category=3246"
+        },
+        {
+          "name": "Okezone",
+          "url": "https://sindikasi.okezone.com/index.php/rss/2/RSS2.0"
         },
         {
           "name": "Wartawan.co.id",
@@ -83,16 +129,6 @@
         {
           "name": "Antara",
           "url": "https://www.antaranews.com/rss/otomotif.xml"
-        }
-      ]
-    },
-    {
-      "id": "pasar",
-      "name": "Pasar",
-      "feeds": [
-        {
-          "name": "Investing.com",
-          "url": "https://id.investing.com/rss/news_12.rss"
         }
       ]
     },
@@ -117,6 +153,10 @@
         {
           "name": "Antara",
           "url": "https://www.antaranews.com/rss/sepakbola-internasional.xml"
+        },
+        {
+          "name": "JawaPos",
+          "url": "https://www.jawapos.com/rss/sepak-bola-dunia/rss.xml"
         }
       ]
     },
@@ -127,6 +167,14 @@
         {
           "name": "Antara",
           "url": "https://www.antaranews.com/rss/sepakbola-liga-indonesia.xml"
+        },
+        {
+          "name": "JawaPos",
+          "url": "https://www.jawapos.com/rss/sepak-bola-indonesia/rss.xml"
+        },
+        {
+          "name": "Okezone",
+          "url": "https://sindikasi.okezone.com/index.php/rss/14/RSS2.0"
         },
         {
           "name": "Wartawan.co.id",
@@ -141,6 +189,14 @@
         {
           "name": "Antara",
           "url": "https://www.antaranews.com/rss/tekno.xml"
+        },
+        {
+          "name": "JawaPos",
+          "url": "https://www.jawapos.com/rss/oto-dan-tekno/rss.xml"
+        },
+        {
+          "name": "Okezone",
+          "url": "https://sindikasi.okezone.com/index.php/rss/16/RSS2.0"
         },
         {
           "name": "Wartawan.co.id",
