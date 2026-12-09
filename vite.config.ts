@@ -13,14 +13,6 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         manifestFilename: 'manifest.json',
-        includeAssets: [
-          'apple-touch-icon.png',
-          'pwa-192x192.png',
-          'pwa-512x512.png',
-          'pwa-maskable-512x512.png',
-          'assets/aistudio/B_d47b179a.png',
-          'assets/aistudio/Briefly_5e3741af.png',
-        ],
         manifest: {
           id: '/',
           name: 'Briefly — Official RSS News',

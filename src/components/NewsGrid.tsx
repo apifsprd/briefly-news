@@ -342,8 +342,6 @@ export const NewsGrid: React.FC = () => {
           </p>
         </div>
 
-        <CategoryTakeawayPanel />
-
         {/* Loading Skeleton State */}
         {loading ? (
           <div
@@ -583,6 +581,12 @@ export const NewsGrid: React.FC = () => {
                           </button>
                         </div>
 
+                        <CategoryTakeawayPanel
+                          categoryId={category.id}
+                          categoryName={category.name}
+                          compact
+                        />
+
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
                           {leadArticle && (
                             <div className="lg:col-span-5">
@@ -692,6 +696,13 @@ export const NewsGrid: React.FC = () => {
         ) : (
           /* Single Category / Filtered Grid View */
           <div className="space-y-8">
+            {activeCategory !== 'all' && (
+              <CategoryTakeawayPanel
+                categoryId={activeCategory}
+                categoryName={activeCategoryLabel}
+              />
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
               {filteredArticles.slice(0, visibleCount).map((article, index) => (
                 <NewsCard

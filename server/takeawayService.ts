@@ -23,11 +23,20 @@ const inFlightTakeaways = new Map<
 let cachedAiClient: GoogleGenAI | null = null;
 let cachedApiKeyUsed: string | null = null;
 
-function getGeminiClient(): GoogleGenAI {
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+function resolveApiKey(overrideKey?: string): string {
+  const fromOverride = (overrideKey || '').trim();
+  if (fromOverride) return fromOverride;
+  if (typeof process !== 'undefined' && process.env?.GEMINI_API_KEY) {
+    return process.env.GEMINI_API_KEY.trim();
+  }
+  return '';
+}
+
+function getGeminiClient(overrideKey?: string): GoogleGenAI {
+  const apiKey = resolveApiKey(overrideKey);
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
     const err = new Error(
-      'GEMINI_API_KEY is not configured. Add your API key in Settings > Secrets to generate AI takeaways.'
+      'GEMINI_API_KEY is not configured. Add GEMINI_API_KEY in Settings > Secrets (or Cloudflare Pages Environment Variables).'
     ) as Error & { statusCode?: number; errorCode?: string };
     err.statusCode = 503;
     err.errorCode = 'API_KEY_MISSING';
@@ -214,9 +223,10 @@ function extractUpstreamError(error: unknown): {
 async function generateWithRetry(
   region: TakeawayRegion,
   categoryName: string,
-  articles: CompactArticleInput[]
+  articles: CompactArticleInput[],
+  apiKey?: string
 ): Promise<{ headlineSummary: string; bullets: string[] }> {
-  const ai = getGeminiClient();
+  const ai = getGeminiClient(apiKey);
   const prompt = buildCompactPrompt(region, categoryName, articles);
   const systemInstruction = buildSystemInstruction(region);
 
@@ -288,6 +298,7 @@ export async function getOrGenerateCategoryTakeaway(input: {
     snippet?: string;
   }>;
   forceRefresh?: boolean;
+  apiKey?: string;
 }): Promise<CategoryTakeawayData> {
   const compactArticles = compactArticlesForTakeaway(input.articles);
   if (compactArticles.length === 0) {
@@ -330,7 +341,8 @@ export async function getOrGenerateCategoryTakeaway(input: {
     const result = await generateWithRetry(
       input.region,
       input.categoryName,
-      compactArticles
+      compactArticles,
+      input.apiKey
     );
 
     const generatedMs = Date.now();

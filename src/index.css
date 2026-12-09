@@ -15,6 +15,11 @@
     overscroll-behavior-y: contain;
   }
 
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]):not(:disabled) {
+    cursor: pointer;
+  }
+
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }

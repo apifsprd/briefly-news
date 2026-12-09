@@ -63,14 +63,20 @@ interface NewsContextValue {
   closeShare: () => void;
   toggleTheme: () => void;
   refreshCurrentView: () => Promise<void>;
-  activeTakeaway: CategoryTakeawayData | null;
-  takeawaySampleCount: number;
-  isTakeawayStale: boolean;
-  takeawayLoading: boolean;
-  takeawayError: string | null;
-  takeawayCollapsed: boolean;
-  generateCategoryTakeaway: (forceRefresh?: boolean) => Promise<void>;
-  toggleTakeawayCollapsed: () => void;
+  getTakeawayStateForCategory: (categoryId: string) => {
+    takeaway: CategoryTakeawayData | null;
+    sampleCount: number;
+    isStale: boolean;
+    loading: boolean;
+    error: string | null;
+    collapsed: boolean;
+  };
+  generateCategoryTakeaway: (
+    categoryId: string,
+    categoryName: string,
+    forceRefresh?: boolean
+  ) => Promise<void>;
+  toggleTakeawayCollapsed: (categoryId: string) => void;
 }
 
 export const NewsContext = createContext<NewsContextValue | undefined>(
@@ -570,50 +576,52 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
     });
   }, [articles, activeSource, searchQuery]);
 
-  const activeTakeawaySlotKey = getTakeawaySlotKey(region, activeCategory);
-  const activeCategoryName = useMemo(() => {
-    if (activeCategory === 'all') {
-      return region === 'ID' ? 'Semua Berita Terbaru' : 'All Latest Headlines';
-    }
-    return (
-      categories.find((c) => c.id === activeCategory)?.name || activeCategory
-    );
-  }, [activeCategory, categories, region]);
+  const getTakeawayStateForCategory = useCallback(
+    (categoryId: string) => {
+      const slotKey = getTakeawaySlotKey(region, categoryId);
+      const inputState = getTakeawayInputState(region, categoryId, articles);
+      const rawEntry = takeawaysByKey[slotKey];
+      const takeaway =
+        rawEntry && !isTakeawayExpired(rawEntry) ? rawEntry : null;
+      const isStale = Boolean(
+        takeaway &&
+          inputState.articleCount > 0 &&
+          takeaway.fingerprint !== inputState.fingerprint
+      );
 
-  const takeawayInputState = useMemo(
-    () =>
-      getTakeawayInputState(region, activeCategory, articles, categories),
-    [region, activeCategory, articles, categories]
-  );
-
-  const activeTakeaway = useMemo(() => {
-    const entry = takeawaysByKey[activeTakeawaySlotKey];
-    if (!entry || isTakeawayExpired(entry)) return null;
-    return entry;
-  }, [takeawaysByKey, activeTakeawaySlotKey]);
-
-  const isTakeawayStale = useMemo(() => {
-    if (!activeTakeaway) return false;
-    if (takeawayInputState.articleCount === 0) return false;
-    return activeTakeaway.fingerprint !== takeawayInputState.fingerprint;
-  }, [activeTakeaway, takeawayInputState]);
-
-  const takeawayLoading = Boolean(takeawayLoadingByKey[activeTakeawaySlotKey]);
-  const takeawayError = takeawayErrorByKey[activeTakeawaySlotKey] ?? null;
-  const takeawayCollapsed = Boolean(
-    takeawayCollapsedByKey[activeTakeawaySlotKey]
+      return {
+        takeaway,
+        sampleCount: inputState.articleCount,
+        isStale,
+        loading: Boolean(takeawayLoadingByKey[slotKey]),
+        error: takeawayErrorByKey[slotKey] ?? null,
+        collapsed: Boolean(takeawayCollapsedByKey[slotKey]),
+      };
+    },
+    [
+      region,
+      articles,
+      takeawaysByKey,
+      takeawayLoadingByKey,
+      takeawayErrorByKey,
+      takeawayCollapsedByKey,
+    ]
   );
 
   const generateCategoryTakeaway = useCallback(
-    async (forceRefresh = false) => {
-      const targetRegion = region;
-      const targetCategoryId = activeCategory;
-      const targetCategoryName = activeCategoryName;
-      const targetArticles = articles;
-      const targetCategories = categories;
-      const slotKey = getTakeawaySlotKey(targetRegion, targetCategoryId);
+    async (categoryId: string, categoryName: string, forceRefresh = false) => {
+      if (!categoryId || categoryId === 'all') return;
 
-      if (targetArticles.length === 0) return;
+      const targetRegion = region;
+      const targetArticles = articles;
+      const slotKey = getTakeawaySlotKey(targetRegion, categoryId);
+      const { articleCount } = getTakeawayInputState(
+        targetRegion,
+        categoryId,
+        targetArticles
+      );
+
+      if (articleCount === 0) return;
 
       takeawayAbortRef.current[slotKey]?.abort();
       const controller = new AbortController();
@@ -626,10 +634,9 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
       try {
         const result = await requestCategoryTakeaway({
           region: targetRegion,
-          categoryId: targetCategoryId,
-          categoryName: targetCategoryName,
+          categoryId,
+          categoryName,
           articles: targetArticles,
-          categories: targetCategories,
           forceRefresh,
           signal: controller.signal,
         });
@@ -656,15 +663,19 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
         }
       }
     },
-    [region, activeCategory, activeCategoryName, articles, categories]
+    [region, articles]
   );
 
-  const toggleTakeawayCollapsed = useCallback(() => {
-    setTakeawayCollapsedByKey((prev) => ({
-      ...prev,
-      [activeTakeawaySlotKey]: !prev[activeTakeawaySlotKey],
-    }));
-  }, [activeTakeawaySlotKey]);
+  const toggleTakeawayCollapsed = useCallback(
+    (categoryId: string) => {
+      const slotKey = getTakeawaySlotKey(region, categoryId);
+      setTakeawayCollapsedByKey((prev) => ({
+        ...prev,
+        [slotKey]: !prev[slotKey],
+      }));
+    },
+    [region]
+  );
 
   const value = useMemo<NewsContextValue>(
     () => ({
@@ -694,12 +705,7 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
       closeShare,
       toggleTheme,
       refreshCurrentView,
-      activeTakeaway,
-      takeawaySampleCount: takeawayInputState.articleCount,
-      isTakeawayStale,
-      takeawayLoading,
-      takeawayError,
-      takeawayCollapsed,
+      getTakeawayStateForCategory,
       generateCategoryTakeaway,
       toggleTakeawayCollapsed,
     }),
@@ -728,12 +734,7 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
       closeShare,
       refreshCurrentView,
       toggleTheme,
-      activeTakeaway,
-      takeawayInputState.articleCount,
-      isTakeawayStale,
-      takeawayLoading,
-      takeawayError,
-      takeawayCollapsed,
+      getTakeawayStateForCategory,
       generateCategoryTakeaway,
       toggleTakeawayCollapsed,
     ]

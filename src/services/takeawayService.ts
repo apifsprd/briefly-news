@@ -5,7 +5,7 @@ import {
   TAKEAWAY_MAX_ARTICLES,
   TakeawayApiResponse,
 } from '../../shared/takeaways';
-import { ArticleItem, RegionCode, RSSCategory } from '../types/rss';
+import { ArticleItem, RegionCode } from '../types/rss';
 
 const LOCAL_TAKEAWAY_CACHE_KEY = 'briefly_takeaways_cache_v1';
 const MAX_LOCAL_TAKEAWAYS = 20;
@@ -104,54 +104,34 @@ function writeLocalTakeawayEntry(takeaway: CategoryTakeawayData): void {
 
 export function selectArticlesForTakeaway(
   articles: ArticleItem[],
-  categories: RSSCategory[],
   categoryId: string
 ): ArticleItem[] {
-  if (articles.length === 0) return [];
-
-  if (categoryId !== 'all' || categories.length === 0) {
-    return articles.slice(0, TAKEAWAY_MAX_ARTICLES);
+  if (!categoryId || categoryId === 'all' || articles.length === 0) {
+    return [];
   }
 
-  const pickedIds = new Set<string>();
-  const pickedKeys = new Set<string>();
-  const picked: ArticleItem[] = [];
+  const seenKeys = new Set<string>();
+  const categoryArticles: ArticleItem[] = [];
 
-  for (const category of categories) {
-    if (picked.length >= TAKEAWAY_MAX_ARTICLES) break;
-    const newest = articles.find((item) => {
-      if (item.categoryId !== category.id) return false;
-      const dedupeKey = `${item.link}::${item.title}`;
-      return !pickedIds.has(item.id) && !pickedKeys.has(dedupeKey);
-    });
-    if (newest) {
-      pickedIds.add(newest.id);
-      pickedKeys.add(`${newest.link}::${newest.title}`);
-      picked.push(newest);
-    }
+  for (const item of articles) {
+    if (item.categoryId !== categoryId) continue;
+    const dedupeKey = `${item.link}::${item.title}`;
+    if (seenKeys.has(dedupeKey)) continue;
+    seenKeys.add(dedupeKey);
+    categoryArticles.push(item);
   }
 
-  if (picked.length < TAKEAWAY_MAX_ARTICLES) {
-    for (const item of articles) {
-      if (picked.length >= TAKEAWAY_MAX_ARTICLES) break;
-      const dedupeKey = `${item.link}::${item.title}`;
-      if (pickedIds.has(item.id) || pickedKeys.has(dedupeKey)) continue;
-      pickedIds.add(item.id);
-      pickedKeys.add(dedupeKey);
-      picked.push(item);
-    }
-  }
-
-  return picked.sort((a, b) => b.timestamp - a.timestamp);
+  return categoryArticles
+    .sort((a, b) => b.timestamp - a.timestamp)
+    .slice(0, TAKEAWAY_MAX_ARTICLES);
 }
 
 export function getTakeawayInputState(
   region: RegionCode,
   categoryId: string,
-  articles: ArticleItem[],
-  categories: RSSCategory[]
+  articles: ArticleItem[]
 ) {
-  const selected = selectArticlesForTakeaway(articles, categories, categoryId);
+  const selected = selectArticlesForTakeaway(articles, categoryId);
   const compact = compactArticlesForTakeaway(selected);
   const fingerprint = computeTakeawayFingerprint(region, categoryId, compact);
   return {
@@ -166,15 +146,17 @@ export async function requestCategoryTakeaway(params: {
   categoryId: string;
   categoryName: string;
   articles: ArticleItem[];
-  categories: RSSCategory[];
   forceRefresh?: boolean;
   signal?: AbortSignal;
 }): Promise<CategoryTakeawayData> {
+  if (!params.categoryId || params.categoryId === 'all') {
+    throw new Error('Takeaways can only be generated for a specific category.');
+  }
+
   const { compactArticles, fingerprint } = getTakeawayInputState(
     params.region,
     params.categoryId,
-    params.articles,
-    params.categories
+    params.articles
   );
 
   if (compactArticles.length === 0) {
@@ -232,3 +214,4 @@ export async function requestCategoryTakeaway(params: {
   writeLocalTakeawayEntry(stored);
   return stored;
 }
+

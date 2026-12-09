@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import fs from 'fs';
+import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import {
@@ -106,6 +107,7 @@ function getRequestOrigin(req: express.Request): string {
 
 async function createServer() {
   const app = express();
+  const httpServer = http.createServer(app);
   const PORT = Number(process.env.PORT) || 3000;
 
   const OG_MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -283,12 +285,12 @@ async function createServer() {
         : [];
       const forceRefresh = Boolean(body.forceRefresh);
 
-      if (!region || !categoryId || rawArticles.length === 0) {
+      if (!region || !categoryId || categoryId === 'all' || rawArticles.length === 0) {
         res.status(400).json({
           status: 'error',
           code: 'INVALID_REQUEST',
           message:
-            'Missing required region, categoryId, or articles list for takeaway generation.',
+            'A specific categoryId, region, and articles list are required for category takeaway generation.',
         });
         return;
       }
@@ -350,7 +352,10 @@ async function createServer() {
   } else {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        ws: { server: httpServer },
+      },
       appType: 'spa',
     });
 
@@ -383,7 +388,7 @@ async function createServer() {
     app.use(vite.middlewares);
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Briefly server listening on http://localhost:${PORT}`);
   });
 }

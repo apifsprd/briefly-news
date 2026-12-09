@@ -9,20 +9,48 @@
           "url": "https://www.antaranews.com/rss/ekonomi.xml"
         },
         {
-          "name": "Channel News Asia Indonesia",
-          "url": "https://www.cna.id/api/v1/rss-outbound-feed?_format=xml&category=3321"
+          "name": "Antara Bisnis",
+          "url": "https://www.antaranews.com/rss/ekonomi-bisnis.xml"
         },
         {
-          "name": "JawaPos Ekonomi",
-          "url": "https://www.jawapos.com/rss/Ekonomi/rss.xml"
+          "name": "Antara Finansial",
+          "url": "https://www.antaranews.com/rss/ekonomi-finansial.xml"
         },
         {
-          "name": "JawaPos Bisnis",
+          "name": "CNBC Indonesia",
+          "url": "https://www.cnbcindonesia.com/rss"
+        },
+        {
+          "name": "CNBC Indonesia Market",
+          "url": "https://www.cnbcindonesia.com/market/rss"
+        },
+        {
+          "name": "CNN Indonesia",
+          "url": "https://www.cnnindonesia.com/ekonomi/rss"
+        },
+        {
+          "name": "Detik Finance",
+          "url": "https://finance.detik.com/rss"
+        },
+        {
+          "name": "Jawa Pos Bisnis",
           "url": "https://www.jawapos.com/rss/Bisnis/rss.xml"
         },
         {
-          "name": "JawaPos Finance",
+          "name": "Jawa Pos Ekonomi",
+          "url": "https://www.jawapos.com/rss/Ekonomi/rss.xml"
+        },
+        {
+          "name": "Jawa Pos Finance",
           "url": "https://www.jawapos.com/rss/Finance/rss.xml"
+        },
+        {
+          "name": "Kontan Keuangan",
+          "url": "https://keuangan.kontan.co.id/rss"
+        },
+        {
+          "name": "Liputan6",
+          "url": "https://feed.liputan6.com/rss/bisnis"
         },
         {
           "name": "Okezone",
@@ -33,8 +61,12 @@
           "url": "https://rm.id/rss-rakyat-merdeka/ekonomi-bisnis"
         },
         {
-          "name": "Wartawan.co.id",
-          "url": "https://wartawan.co.id/rss/category-id/18"
+          "name": "Republika",
+          "url": "https://www.republika.co.id/rss/ekonomi/"
+        },
+        {
+          "name": "Sindonews",
+          "url": "https://ekbis.sindonews.com/rss"
         }
       ]
     },
@@ -47,42 +79,108 @@
           "url": "https://www.antaranews.com/rss/dunia.xml"
         },
         {
-          "name": "BBC Indonesia",
-          "url": "https://www.bbc.com/indonesia/dunia/index.xml"
+          "name": "Antara ASEAN",
+          "url": "https://www.antaranews.com/rss/dunia-asean.xml"
         },
         {
-          "name": "Channel News Asia Indonesia",
+          "name": "CNA Indonesia",
           "url": "https://www.cna.id/api/v1/rss-outbound-feed?_format=xml&category=3136"
+        },
+        {
+          "name": "CNN Indonesia",
+          "url": "https://www.cnnindonesia.com/internasional/rss"
+        },
+        {
+          "name": "DW Indonesia",
+          "url": "https://rss.dw.com/xml/rss-ind-all"
         },
         {
           "name": "Investing.com",
           "url": "https://id.investing.com/rss/news_12.rss"
         },
         {
-          "name": "JawaPos",
+          "name": "Jawa Pos",
           "url": "https://www.jawapos.com/rss/internasional/rss.xml"
+        },
+        {
+          "name": "Liputan6",
+          "url": "https://feed.liputan6.com/rss/global"
+        },
+        {
+          "name": "Okezone",
+          "url": "https://sindikasi.okezone.com/index.php/rss/18/RSS2.0"
         },
         {
           "name": "Rakyat Merdeka",
           "url": "https://rm.id/rss-rakyat-merdeka/internasional"
         },
         {
-          "name": "Wartawan.co.id",
-          "url": "https://wartawan.co.id/rss/category-id/41"
+          "name": "Republika",
+          "url": "https://www.republika.co.id/rss/internasional/"
+        },
+        {
+          "name": "Sindonews",
+          "url": "https://international.sindonews.com/rss"
         }
       ]
     },
     {
       "id": "hukum",
-      "name": "Hukum",
+      "name": "Hukum & Regulasi",
       "feeds": [
         {
           "name": "Antara",
           "url": "https://www.antaranews.com/rss/hukum.xml"
         },
         {
-          "name": "Wartawan.co.id",
-          "url": "https://wartawan.co.id/rss/category-id/17"
+          "name": "Antara Kriminalitas",
+          "url": "https://www.antaranews.com/rss/metro-kriminalitas.xml"
+        },
+        {
+          "name": "Antara Metro",
+          "url": "https://www.antaranews.com/rss/metro.xml"
+        },
+        {
+          "name": "Antara Regulasi",
+          "url": "https://www.antaranews.com/rss/ekonomi-bursa.xml"
+        },
+        {
+          "name": "Liputan6 Cek Fakta",
+          "url": "https://feed.liputan6.com/rss/cek-fakta"
+        }
+      ]
+    },
+    {
+      "id": "kesehatan",
+      "name": "Kesehatan",
+      "feeds": [
+        {
+          "name": "Antara Humaniora",
+          "url": "https://www.antaranews.com/rss/humaniora.xml"
+        },
+        {
+          "name": "Antara Lifestyle",
+          "url": "https://www.antaranews.com/rss/lifestyle.xml"
+        },
+        {
+          "name": "CNN Indonesia Gaya Hidup",
+          "url": "https://www.cnnindonesia.com/gaya-hidup/rss"
+        },
+        {
+          "name": "Detik Health",
+          "url": "https://health.detik.com/rss"
+        },
+        {
+          "name": "Jawa Pos",
+          "url": "https://www.jawapos.com/rss/kesehatan/rss.xml"
+        },
+        {
+          "name": "Liputan6",
+          "url": "https://feed.liputan6.com/rss/health"
+        },
+        {
+          "name": "Okezone",
+          "url": "https://sindikasi.okezone.com/index.php/rss/12/RSS2.0"
         }
       ]
     },
@@ -91,8 +189,70 @@
       "name": "Kripto",
       "feeds": [
         {
-          "name": "JawaPos",
+          "name": "Investing.com",
+          "url": "https://id.investing.com/rss/news_301.rss"
+        },
+        {
+          "name": "Jawa Pos",
           "url": "https://www.jawapos.com/rss/kripto/rss.xml"
+        },
+        {
+          "name": "Liputan6 Crypto",
+          "url": "https://feed.liputan6.com/rss/crypto"
+        },
+        {
+          "name": "Pintu News",
+          "url": "https://pintu.co.id/news/rss-feed.xml"
+        }
+      ]
+    },
+    {
+      "id": "nasional",
+      "name": "Nasional",
+      "feeds": [
+        {
+          "name": "Antara Terkini",
+          "url": "https://www.antaranews.com/rss/terkini.xml"
+        },
+        {
+          "name": "Antara Top News",
+          "url": "https://www.antaranews.com/rss/top-news.xml"
+        },
+        {
+          "name": "CNBC Indonesia",
+          "url": "https://www.cnbcindonesia.com/news/rss"
+        },
+        {
+          "name": "CNN Indonesia",
+          "url": "https://www.cnnindonesia.com/nasional/rss"
+        },
+        {
+          "name": "Detik News",
+          "url": "https://news.detik.com/berita/rss"
+        },
+        {
+          "name": "Jawa Pos",
+          "url": "https://www.jawapos.com/rss/nasional/rss.xml"
+        },
+        {
+          "name": "Koran Jakarta",
+          "url": "https://koran-jakarta.com/rss"
+        },
+        {
+          "name": "Liputan6",
+          "url": "https://feed.liputan6.com/rss/news"
+        },
+        {
+          "name": "Okezone",
+          "url": "https://sindikasi.okezone.com/index.php/rss/1/RSS2.0"
+        },
+        {
+          "name": "Republika",
+          "url": "https://www.republika.co.id/rss/nasional/"
+        },
+        {
+          "name": "Sindonews",
+          "url": "https://nasional.sindonews.com/rss"
         }
       ]
     },
@@ -105,20 +265,36 @@
           "url": "https://www.antaranews.com/rss/olahraga.xml"
         },
         {
-          "name": "BBC Indonesia",
-          "url": "https://www.bbc.com/indonesia/olahraga/index.xml"
+          "name": "Antara All Sport",
+          "url": "https://www.antaranews.com/rss/olahraga-all-sport.xml"
         },
         {
-          "name": "Channel News Asia Indonesia",
-          "url": "https://www.cna.id/api/v1/rss-outbound-feed?_format=xml&category=3246"
+          "name": "Antara Bulutangkis",
+          "url": "https://www.antaranews.com/rss/olahraga-bulutangkis.xml"
+        },
+        {
+          "name": "CNN Indonesia",
+          "url": "https://www.cnnindonesia.com/olahraga/rss"
+        },
+        {
+          "name": "Detik Sport",
+          "url": "https://sport.detik.com/rss"
+        },
+        {
+          "name": "Jawa Pos",
+          "url": "https://www.jawapos.com/rss/sports/rss.xml"
         },
         {
           "name": "Okezone",
           "url": "https://sindikasi.okezone.com/index.php/rss/2/RSS2.0"
         },
         {
-          "name": "Wartawan.co.id",
-          "url": "https://wartawan.co.id/rss/category-id/12"
+          "name": "Republika",
+          "url": "https://www.republika.co.id/rss/sport/"
+        },
+        {
+          "name": "Sindonews",
+          "url": "https://sports.sindonews.com/rss"
         }
       ]
     },
@@ -129,6 +305,38 @@
         {
           "name": "Antara",
           "url": "https://www.antaranews.com/rss/otomotif.xml"
+        },
+        {
+          "name": "Antara Go Green",
+          "url": "https://www.antaranews.com/rss/otomotif-go-green.xml"
+        },
+        {
+          "name": "CNN Indonesia",
+          "url": "https://www.cnnindonesia.com/otomotif/rss"
+        },
+        {
+          "name": "Detik Oto",
+          "url": "https://oto.detik.com/rss"
+        },
+        {
+          "name": "Jawa Pos",
+          "url": "https://www.jawapos.com/rss/otomotif/rss.xml"
+        },
+        {
+          "name": "Liputan6",
+          "url": "https://feed.liputan6.com/rss/otomotif"
+        },
+        {
+          "name": "Okezone",
+          "url": "https://sindikasi.okezone.com/index.php/rss/15/RSS2.0"
+        },
+        {
+          "name": "Republika",
+          "url": "https://www.republika.co.id/rss/otomotif/"
+        },
+        {
+          "name": "Sindonews",
+          "url": "https://otomotif.sindonews.com/rss"
         }
       ]
     },
@@ -141,44 +349,110 @@
           "url": "https://www.antaranews.com/rss/politik.xml"
         },
         {
-          "name": "Wartawan.co.id",
-          "url": "https://wartawan.co.id/rss/category-id/21"
+          "name": "Jawa Pos",
+          "url": "https://www.jawapos.com/rss/politik/rss.xml"
+        },
+        {
+          "name": "Liputan6 Regional",
+          "url": "https://feed.liputan6.com/rss/regional"
+        },
+        {
+          "name": "Sindonews Daerah",
+          "url": "https://daerah.sindonews.com/rss"
+        }
+      ]
+    },
+    {
+      "id": "sains",
+      "name": "Sains & Lingkungan",
+      "feeds": [
+        {
+          "name": "Antara Warta Bumi",
+          "url": "https://www.antaranews.com/rss/warta-bumi.xml"
+        },
+        {
+          "name": "Detik Edu",
+          "url": "https://www.detik.com/edu/rss"
+        },
+        {
+          "name": "Jawa Pos Pendidikan",
+          "url": "https://www.jawapos.com/rss/pendidikan/rss.xml"
+        },
+        {
+          "name": "Mongabay Indonesia",
+          "url": "https://www.mongabay.co.id/feed/"
+        },
+        {
+          "name": "Sindonews Edukasi",
+          "url": "https://edukasi.sindonews.com/rss"
+        },
+        {
+          "name": "The Conversation Indonesia",
+          "url": "https://theconversation.com/id/articles.atom"
         }
       ]
     },
     {
       "id": "sepakbola-internasional",
-      "name": "Sepakbola Internasional",
+      "name": "Sepak Bola Internasional",
       "feeds": [
         {
           "name": "Antara",
           "url": "https://www.antaranews.com/rss/sepakbola-internasional.xml"
         },
         {
-          "name": "JawaPos",
+          "name": "Antara Liga Champions",
+          "url": "https://www.antaranews.com/rss/sepakbola-liga-champions.xml"
+        },
+        {
+          "name": "Antara Liga Inggris",
+          "url": "https://www.antaranews.com/rss/sepakbola-liga-inggris-premier.xml"
+        },
+        {
+          "name": "Antara Liga Italia",
+          "url": "https://www.antaranews.com/rss/sepakbola-liga-italia-seri-a.xml"
+        },
+        {
+          "name": "Antara Liga Spanyol",
+          "url": "https://www.antaranews.com/rss/sepakbola-liga-spanyol.xml"
+        },
+        {
+          "name": "Detik Sepakbola",
+          "url": "https://sport.detik.com/sepakbola/rss"
+        },
+        {
+          "name": "Jawa Pos",
           "url": "https://www.jawapos.com/rss/sepak-bola-dunia/rss.xml"
+        },
+        {
+          "name": "Liputan6 Bola",
+          "url": "https://feed.liputan6.com/rss/bola"
         }
       ]
     },
     {
       "id": "sepakbola-indonesia",
-      "name": "Sepakbola Nasional",
+      "name": "Sepak Bola Nasional",
       "feeds": [
         {
           "name": "Antara",
           "url": "https://www.antaranews.com/rss/sepakbola-liga-indonesia.xml"
         },
         {
-          "name": "JawaPos",
+          "name": "Antara Sepakbola",
+          "url": "https://www.antaranews.com/rss/sepakbola.xml"
+        },
+        {
+          "name": "Detik Liga Indonesia",
+          "url": "https://sport.detik.com/sepakbola/liga-indonesia/rss"
+        },
+        {
+          "name": "Jawa Pos",
           "url": "https://www.jawapos.com/rss/sepak-bola-indonesia/rss.xml"
         },
         {
           "name": "Okezone",
           "url": "https://sindikasi.okezone.com/index.php/rss/14/RSS2.0"
-        },
-        {
-          "name": "Wartawan.co.id",
-          "url": "https://wartawan.co.id/rss/category-id/31"
         }
       ]
     },
@@ -191,16 +465,36 @@
           "url": "https://www.antaranews.com/rss/tekno.xml"
         },
         {
-          "name": "JawaPos",
-          "url": "https://www.jawapos.com/rss/oto-dan-tekno/rss.xml"
+          "name": "CNBC Indonesia",
+          "url": "https://www.cnbcindonesia.com/tech/rss"
+        },
+        {
+          "name": "CNN Indonesia",
+          "url": "https://www.cnnindonesia.com/teknologi/rss"
+        },
+        {
+          "name": "Detik Inet",
+          "url": "https://inet.detik.com/rss"
+        },
+        {
+          "name": "Jawa Pos",
+          "url": "https://www.jawapos.com/rss/teknologi/rss.xml"
+        },
+        {
+          "name": "Liputan6",
+          "url": "https://feed.liputan6.com/rss/tekno"
         },
         {
           "name": "Okezone",
           "url": "https://sindikasi.okezone.com/index.php/rss/16/RSS2.0"
         },
         {
-          "name": "Wartawan.co.id",
-          "url": "https://wartawan.co.id/rss/category-id/19"
+          "name": "Republika",
+          "url": "https://www.republika.co.id/rss/tekno/"
+        },
+        {
+          "name": "Sindonews",
+          "url": "https://tekno.sindonews.com/rss"
         }
       ]
     }

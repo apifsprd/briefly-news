@@ -5,12 +5,32 @@
       "name": "AI",
       "feeds": [
         {
+          "name": "AWS Machine Learning",
+          "url": "https://aws.amazon.com/blogs/machine-learning/feed/"
+        },
+        {
           "name": "Berkeley AI Research",
           "url": "https://bair.berkeley.edu/blog/feed.xml"
         },
         {
-          "name": "Google",
+          "name": "Google AI",
+          "url": "https://blog.google/technology/ai/rss/"
+        },
+        {
+          "name": "Google DeepMind",
+          "url": "https://deepmind.google/blog/rss.xml"
+        },
+        {
+          "name": "Google Gemini",
           "url": "https://blog.google/products-and-platforms/products/gemini/rss/"
+        },
+        {
+          "name": "Hugging Face",
+          "url": "https://huggingface.co/blog/feed.xml"
+        },
+        {
+          "name": "Meta Engineering",
+          "url": "https://engineering.fb.com/feed/"
         },
         {
           "name": "Microsoft",
@@ -19,6 +39,14 @@
         {
           "name": "MIT News",
           "url": "https://news.mit.edu/rss/topic/artificial-intelligence2"
+        },
+        {
+          "name": "NVIDIA",
+          "url": "https://blogs.nvidia.com/feed/"
+        },
+        {
+          "name": "NVIDIA Developer",
+          "url": "https://developer.nvidia.com/blog/feed"
         },
         {
           "name": "OpenAI",
@@ -31,9 +59,39 @@
       ]
     },
     {
+      "id": "automotive",
+      "name": "Automotive & EV",
+      "feeds": [
+        {
+          "name": "Carscoops",
+          "url": "https://www.carscoops.com/feed/"
+        },
+        {
+          "name": "Electrek",
+          "url": "https://electrek.co/feed/"
+        },
+        {
+          "name": "InsideEVs",
+          "url": "https://insideevs.com/rss/articles/all/"
+        },
+        {
+          "name": "Jalopnik",
+          "url": "https://jalopnik.com/rss"
+        },
+        {
+          "name": "Motor1",
+          "url": "https://www.motor1.com/rss/news/all/"
+        }
+      ]
+    },
+    {
       "id": "business",
       "name": "Business & Economy",
       "feeds": [
+        {
+          "name": "ABC Australia",
+          "url": "https://www.abc.net.au/news/feed/51892/rss.xml"
+        },
         {
           "name": "ABC News",
           "url": "https://abcnews.com/abcnews/moneyheadlines"
@@ -43,11 +101,15 @@
           "url": "https://feeds.bbci.co.uk/news/business/rss.xml"
         },
         {
+          "name": "CBC Business",
+          "url": "https://www.cbc.ca/webfeed/rss/rss-business"
+        },
+        {
           "name": "CBS News",
           "url": "https://www.cbsnews.com/latest/rss/moneywatch"
         },
         {
-          "name": "Channel News Asia",
+          "name": "CNA",
           "url": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6936"
         },
         {
@@ -61,6 +123,10 @@
         {
           "name": "DW",
           "url": "https://rss.dw.com/rdf/rss-en-bus"
+        },
+        {
+          "name": "Fox Business",
+          "url": "https://moxie.foxbusiness.com/google-publisher/latest.xml"
         },
         {
           "name": "France 24",
@@ -83,6 +149,14 @@
           "url": "https://investinglive.com/feed/news/"
         },
         {
+          "name": "NPR",
+          "url": "https://feeds.npr.org/1006/rss.xml"
+        },
+        {
+          "name": "PBS NewsHour",
+          "url": "https://www.pbs.org/newshour/feeds/rss/economy"
+        },
+        {
           "name": "RT",
           "url": "https://rt-english.com/rss/business/"
         },
@@ -100,7 +174,7 @@
         },
         {
           "name": "The Guardian",
-          "url": "https://www.theguardian.com/uk/business/rss"
+          "url": "https://www.theguardian.com/business/rss"
         },
         {
           "name": "Wired",
@@ -109,12 +183,66 @@
       ]
     },
     {
+      "id": "climate",
+      "name": "Climate & Energy",
+      "feeds": [
+        {
+          "name": "BBC Science & Environment",
+          "url": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"
+        },
+        {
+          "name": "Carbon Brief",
+          "url": "https://www.carbonbrief.org/feed/"
+        },
+        {
+          "name": "CleanTechnica",
+          "url": "https://cleantechnica.com/feed/"
+        },
+        {
+          "name": "Grist",
+          "url": "https://grist.org/feed/"
+        },
+        {
+          "name": "NASA Science",
+          "url": "https://science.nasa.gov/feed/"
+        },
+        {
+          "name": "Yale E360",
+          "url": "https://e360.yale.edu/feed.xml"
+        }
+      ]
+    },
+    {
       "id": "crypto",
       "name": "Crypto",
       "feeds": [
         {
+          "name": "AMBCrypto",
+          "url": "https://ambcrypto.com/feed/"
+        },
+        {
+          "name": "Bitcoin Magazine",
+          "url": "https://bitcoinmagazine.com/feed"
+        },
+        {
+          "name": "Bitcoin.com",
+          "url": "https://news.bitcoin.com/feed/"
+        },
+        {
+          "name": "Bitcoinist",
+          "url": "https://bitcoinist.com/feed/"
+        },
+        {
           "name": "Coin Journal",
           "url": "https://coinjournal.net/news/feed/"
+        },
+        {
+          "name": "CoinGape",
+          "url": "https://coingape.com/feed/"
+        },
+        {
+          "name": "Cointelegraph",
+          "url": "https://cointelegraph.com/rss"
         },
         {
           "name": "Crypto Briefing",
@@ -125,8 +253,50 @@
           "url": "https://cryptoslate.com/feed/"
         },
         {
+          "name": "Decrypt",
+          "url": "https://decrypt.co/feed"
+        },
+        {
           "name": "Investing.com",
           "url": "https://www.investing.com/rss/news_301.rss"
+        },
+        {
+          "name": "NewsBTC",
+          "url": "https://www.newsbtc.com/feed/"
+        },
+        {
+          "name": "U.Today",
+          "url": "https://u.today/rss"
+        }
+      ]
+    },
+    {
+      "id": "cybersecurity",
+      "name": "Cybersecurity",
+      "feeds": [
+        {
+          "name": "BleepingComputer",
+          "url": "https://www.bleepingcomputer.com/feed/"
+        },
+        {
+          "name": "CISA Advisories",
+          "url": "https://www.cisa.gov/cybersecurity-advisories/all.xml"
+        },
+        {
+          "name": "Krebs on Security",
+          "url": "https://krebsonsecurity.com/feed/"
+        },
+        {
+          "name": "Microsoft Security",
+          "url": "https://www.microsoft.com/en-us/security/blog/feed/"
+        },
+        {
+          "name": "Schneier on Security",
+          "url": "https://www.schneier.com/feed/atom/"
+        },
+        {
+          "name": "The Record",
+          "url": "https://therecord.media/feed"
         }
       ]
     },
@@ -134,6 +304,10 @@
       "id": "football",
       "name": "Football",
       "feeds": [
+        {
+          "name": "101 Great Goals",
+          "url": "https://www.101greatgoals.com/feed/"
+        },
         {
           "name": "BBC",
           "url": "https://feeds.bbci.co.uk/sport/football/rss.xml"
@@ -147,7 +321,7 @@
           "url": "https://www.cbssports.com/rss/headlines/soccer/"
         },
         {
-          "name": "Cult Of Calcio",
+          "name": "Cult of Calcio",
           "url": "https://cultofcalcio.com/feed/"
         },
         {
@@ -155,8 +329,12 @@
           "url": "https://www.dailymail.com/sport/football/articles.rss"
         },
         {
-          "name": "ESPN",
-          "url": "https://www.espn.com/espn/rss/soccer/news"
+          "name": "Football Italia",
+          "url": "https://football-italia.net/feed/"
+        },
+        {
+          "name": "Football365",
+          "url": "https://www.football365.com/feed"
         },
         {
           "name": "Fox Sports",
@@ -175,7 +353,7 @@
           "url": "https://www.scmp.com/rss/40/feed/"
         },
         {
-          "name": "TalkSport",
+          "name": "talkSPORT",
           "url": "https://talksport.com/football/feed/"
         },
         {
@@ -185,6 +363,10 @@
         {
           "name": "Transfermarkt",
           "url": "https://www.transfermarkt.co.uk/rss/news"
+        },
+        {
+          "name": "World Soccer Talk",
+          "url": "https://worldsoccertalk.com/feed/"
         }
       ]
     },
@@ -201,6 +383,10 @@
           "url": "https://feeds.bbci.co.uk/news/health/rss.xml"
         },
         {
+          "name": "CBC Health",
+          "url": "https://www.cbc.ca/webfeed/rss/rss-health"
+        },
+        {
           "name": "CBS News",
           "url": "https://www.cbsnews.com/latest/rss/health"
         },
@@ -213,6 +399,22 @@
           "url": "https://www.france24.com/en/tag/health/rss"
         },
         {
+          "name": "KFF Health News",
+          "url": "https://kffhealthnews.org/feed/"
+        },
+        {
+          "name": "NPR",
+          "url": "https://feeds.npr.org/1128/rss.xml"
+        },
+        {
+          "name": "PBS NewsHour",
+          "url": "https://www.pbs.org/newshour/feeds/rss/health"
+        },
+        {
+          "name": "ScienceDaily",
+          "url": "https://www.sciencedaily.com/rss/health_medicine.xml"
+        },
+        {
           "name": "South China Morning Post",
           "url": "https://www.scmp.com/rss/24/feed/"
         }
@@ -222,6 +424,10 @@
       "id": "science",
       "name": "Science & Space",
       "feeds": [
+        {
+          "name": "Ars Technica",
+          "url": "https://feeds.arstechnica.com/arstechnica/science"
+        },
         {
           "name": "CBS News Science",
           "url": "https://www.cbsnews.com/latest/rss/science"
@@ -243,16 +449,40 @@
           "url": "https://www.france24.com/en/environment/rss"
         },
         {
-          "name": "Independent",
-          "url": "https://www.independent.co.uk/news/science/rss"
-        },
-        {
           "name": "NASA",
           "url": "https://www.nasa.gov/news-release/feed/"
         },
         {
+          "name": "NASA Breaking",
+          "url": "https://www.nasa.gov/rss/dyn/breaking_news.rss"
+        },
+        {
+          "name": "NPR",
+          "url": "https://feeds.npr.org/1007/rss.xml"
+        },
+        {
+          "name": "PBS NewsHour",
+          "url": "https://www.pbs.org/newshour/feeds/rss/science"
+        },
+        {
+          "name": "Quanta Magazine",
+          "url": "https://www.quantamagazine.org/feed/"
+        },
+        {
+          "name": "ScienceAlert",
+          "url": "https://www.sciencealert.com/feed/"
+        },
+        {
           "name": "ScienceDaily",
           "url": "https://www.sciencedaily.com/rss/top/science.xml"
+        },
+        {
+          "name": "Smithsonian",
+          "url": "https://www.smithsonianmag.com/rss/science-nature/"
+        },
+        {
+          "name": "Space.com",
+          "url": "https://www.space.com/feeds/all"
         },
         {
           "name": "The Guardian",
@@ -273,7 +503,11 @@
           "url": "https://abcnews.com/abcnews/sportsheadlines"
         },
         {
-          "name": "Channel News Asia",
+          "name": "BBC Sport",
+          "url": "https://feeds.bbci.co.uk/sport/rss.xml"
+        },
+        {
+          "name": "CNA",
           "url": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=10296"
         },
         {
@@ -285,6 +519,10 @@
           "url": "https://rss.dw.com/rdf/rss-en-sports"
         },
         {
+          "name": "Formula 1",
+          "url": "https://www.formula1.com/en/latest/all.xml"
+        },
+        {
           "name": "France 24",
           "url": "https://www.france24.com/en/sport/rss"
         },
@@ -293,19 +531,31 @@
           "url": "https://www.independent.co.uk/sport/rss"
         },
         {
-          "name": "The Guardian",
-          "url": "https://www.theguardian.com/uk/sport/rss"
+          "name": "Motorsport.com",
+          "url": "https://www.motorsport.com/rss/all/news/"
         },
         {
           "name": "South China Morning Post",
           "url": "https://www.scmp.com/rss/95/feed/"
+        },
+        {
+          "name": "The Guardian",
+          "url": "https://www.theguardian.com/uk/sport/rss"
+        },
+        {
+          "name": "Yahoo Sports",
+          "url": "https://sports.yahoo.com/rss/"
         }
       ]
     },
     {
       "id": "tech",
-      "name": "Tech",
+      "name": "Technology",
       "feeds": [
+        {
+          "name": "9to5Mac",
+          "url": "https://9to5mac.com/feed/"
+        },
         {
           "name": "ABC News",
           "url": "https://abcnews.com/abcnews/technologyheadlines"
@@ -327,8 +577,20 @@
           "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19854910"
         },
         {
+          "name": "Engadget",
+          "url": "https://www.engadget.com/rss.xml"
+        },
+        {
+          "name": "IEEE Spectrum",
+          "url": "https://spectrum.ieee.org/feeds/feed.rss"
+        },
+        {
           "name": "MIT Technology Review",
           "url": "https://www.technologyreview.com/feed/"
+        },
+        {
+          "name": "NPR",
+          "url": "https://feeds.npr.org/1019/rss.xml"
         },
         {
           "name": "Sky News",
@@ -339,7 +601,7 @@
           "url": "https://www.scmp.com/rss/36/feed/"
         },
         {
-          "name": "Tech Crunch",
+          "name": "TechCrunch",
           "url": "https://techcrunch.com/feed/"
         },
         {
@@ -353,16 +615,24 @@
         {
           "name": "Wired",
           "url": "https://www.wired.com/feed/rss"
+        },
+        {
+          "name": "ZDNet",
+          "url": "https://www.zdnet.com/news/rss.xml"
         }
       ]
     },
     {
       "id": "us",
-      "name": "US",
+      "name": "US News",
       "feeds": [
         {
           "name": "ABC News",
           "url": "https://abcnews.com/abcnews/usheadlines"
+        },
+        {
+          "name": "BBC US & Canada",
+          "url": "https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml"
         },
         {
           "name": "CBS News",
@@ -375,6 +645,22 @@
         {
           "name": "Daily Mail",
           "url": "https://www.dailymail.com/ushome/index.rss"
+        },
+        {
+          "name": "NBC News",
+          "url": "https://feeds.nbcnews.com/nbcnews/public/news"
+        },
+        {
+          "name": "NPR National",
+          "url": "https://feeds.npr.org/1003/rss.xml"
+        },
+        {
+          "name": "NPR Politics",
+          "url": "https://feeds.npr.org/1014/rss.xml"
+        },
+        {
+          "name": "PBS NewsHour",
+          "url": "https://www.pbs.org/newshour/feeds/rss/headlines"
         },
         {
           "name": "Sky News",
@@ -391,6 +677,10 @@
       "name": "World",
       "feeds": [
         {
+          "name": "ABC Australia",
+          "url": "https://www.abc.net.au/news/feed/51120/rss.xml"
+        },
+        {
           "name": "ABC News",
           "url": "https://abcnews.com/abcnews/internationalheadlines"
         },
@@ -403,11 +693,15 @@
           "url": "https://feeds.bbci.co.uk/news/world/rss.xml"
         },
         {
+          "name": "CBC World",
+          "url": "https://www.cbc.ca/webfeed/rss/rss-world"
+        },
+        {
           "name": "CBS News",
           "url": "https://www.cbsnews.com/latest/rss/world"
         },
         {
-          "name": "Channel News Asia",
+          "name": "CNA",
           "url": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6311"
         },
         {
@@ -423,7 +717,7 @@
           "url": "https://rss.dw.com/rdf/rss-en-world"
         },
         {
-          "name": "El Pais",
+          "name": "El País",
           "url": "https://feeds.elpais.com/mrss-s/pages/ep/site/english.elpais.com/portada"
         },
         {
@@ -441,6 +735,14 @@
         {
           "name": "NPR",
           "url": "https://feeds.npr.org/1001/rss.xml"
+        },
+        {
+          "name": "NPR World",
+          "url": "https://feeds.npr.org/1004/rss.xml"
+        },
+        {
+          "name": "PBS NewsHour",
+          "url": "https://www.pbs.org/newshour/feeds/rss/world"
         },
         {
           "name": "RT",
@@ -461,6 +763,10 @@
         {
           "name": "Times of India",
           "url": "https://timesofindia.indiatimes.com/rssfeeds/296589292.cms"
+        },
+        {
+          "name": "UN News",
+          "url": "https://news.un.org/feed/subscribe/en/news/all/rss.xml"
         }
       ]
     }
