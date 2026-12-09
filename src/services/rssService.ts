@@ -14,15 +14,27 @@ function slugify(value: string): string {
     .replace(/^-|-$/g, '');
 }
 
-export async function fetchRSSDirectory(region: RegionCode = 'ID'): Promise<{
+function shortHash(value: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(36).slice(0, 5);
+}
+
+export async function fetchRSSDirectory(
+  region: RegionCode = 'ID',
+  signal?: AbortSignal
+): Promise<{
   categories: RSSCategory[];
   sources: RSSSource[];
 }> {
   const fileName = region === 'ID' ? 'rss-id.json' : 'rss.json';
-  const response = await fetch(`/${fileName}`);
+  const response = await fetch(`/${fileName}`, { signal });
 
   if (!response.ok) {
-    throw new Error(`Gagal memuat direktori RSS untuk wilayah ${region}`);
+    throw new Error(`Failed to load RSS directory for region ${region}`);
   }
 
   const data = (await response.json()) as RSSDirectorySchema;
@@ -32,7 +44,7 @@ export async function fetchRSSDirectory(region: RegionCode = 'ID'): Promise<{
   for (const cat of categories) {
     for (const feed of cat.feeds) {
       sources.push({
-        id: `${region.toLowerCase()}-${cat.id}-${slugify(feed.name)}`,
+        id: `${region.toLowerCase()}-${cat.id}-${slugify(feed.name)}-${shortHash(feed.url)}`,
         name: feed.name,
         categoryId: cat.id,
         categoryName: cat.name,
@@ -47,7 +59,8 @@ export async function fetchRSSDirectory(region: RegionCode = 'ID'): Promise<{
 export async function fetchSourceArticles(
   source: RSSSource,
   forceRefresh = false,
-  region?: RegionCode
+  region?: RegionCode,
+  signal?: AbortSignal
 ): Promise<ArticleItem[]> {
   const params = new URLSearchParams({
     url: source.url,
@@ -61,7 +74,7 @@ export async function fetchSourceArticles(
     params.set('refresh', '1');
   }
 
-  const response = await fetch(`/api/feed?${params.toString()}`);
+  const response = await fetch(`/api/feed?${params.toString()}`, { signal });
   const contentType = response.headers.get('content-type') || '';
 
   if (!contentType.includes('application/json')) {
@@ -98,24 +111,56 @@ export function getCuratedAllSources(
   return selected;
 }
 
+const MAX_CONCURRENT_FETCHES = 8;
+
 export async function fetchBatchSources(
   sources: RSSSource[],
   forceRefresh = false,
-  region?: RegionCode
+  region?: RegionCode,
+  signal?: AbortSignal
 ): Promise<{
   articles: ArticleItem[];
   failedSources: string[];
   apiUnavailable: boolean;
 }> {
-  const results = await Promise.allSettled(
-    sources.map((source) => fetchSourceArticles(source, forceRefresh, region))
+  const results: Array<PromiseSettledResult<ArticleItem[]>> = new Array(
+    sources.length
   );
+  let cursor = 0;
+
+  async function worker() {
+    while (cursor < sources.length) {
+      if (signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError');
+      }
+      const index = cursor;
+      cursor += 1;
+      try {
+        const value = await fetchSourceArticles(
+          sources[index],
+          forceRefresh,
+          region,
+          signal
+        );
+        results[index] = { status: 'fulfilled', value };
+      } catch (reason) {
+        if (reason instanceof DOMException && reason.name === 'AbortError') {
+          throw reason;
+        }
+        results[index] = { status: 'rejected', reason };
+      }
+    }
+  }
+
+  const workerCount = Math.min(MAX_CONCURRENT_FETCHES, sources.length);
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
 
   const articles: ArticleItem[] = [];
   const failedSources: string[] = [];
   let unavailableCount = 0;
 
   results.forEach((result, index) => {
+    if (!result) return;
     if (result.status === 'fulfilled') {
       articles.push(...result.value);
     } else {
@@ -132,7 +177,6 @@ export async function fetchBatchSources(
   const apiUnavailable =
     sources.length > 0 && unavailableCount === sources.length;
 
-  // Deduplicate by article link and sort newest first
   const seenLinks = new Set<string>();
   const uniqueArticles = articles
     .sort((a, b) => b.timestamp - a.timestamp)

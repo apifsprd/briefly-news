@@ -75,7 +75,7 @@
           "url": "https://www.investing.com/rss/news.rss"
         },
         {
-          "name": "Investing.com",
+          "name": "Investing.com Markets",
           "url": "https://www.investing.com/rss/news_356.rss"
         },
         {
@@ -95,7 +95,7 @@
           "url": "https://www.scmp.com/rss/92/feed/"
         },
         {
-          "name": "South China Morning Post",
+          "name": "SCMP Companies",
           "url": "https://www.scmp.com/rss/12/feed/"
         },
         {
@@ -198,7 +198,7 @@
         },
         {
           "name": "BBC News",
-          "url": "http://newsrss.bbc.co.uk/rss/newsonline_world_edition/health/rss.xml"
+          "url": "https://feeds.bbci.co.uk/news/health/rss.xml"
         },
         {
           "name": "CBS News",
@@ -223,11 +223,11 @@
       "name": "Science & Space",
       "feeds": [
         {
-          "name": "CBS News",
+          "name": "CBS News Science",
           "url": "https://www.cbsnews.com/latest/rss/science"
         },
         {
-          "name": "CBS News",
+          "name": "CBS News Space",
           "url": "https://www.cbsnews.com/latest/rss/space"
         },
         {
@@ -256,7 +256,7 @@
         },
         {
           "name": "The Guardian",
-          "url": "https://www.theguardian.com/science"
+          "url": "https://www.theguardian.com/science/rss"
         },
         {
           "name": "Wired",
@@ -297,7 +297,7 @@
           "url": "https://www.theguardian.com/uk/sport/rss"
         },
         {
-          "name": "The Guardian",
+          "name": "South China Morning Post",
           "url": "https://www.scmp.com/rss/95/feed/"
         }
       ]

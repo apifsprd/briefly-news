@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -12,15 +12,18 @@ import {
 import { useNews } from '../context/NewsContext';
 import { NewsCard } from './NewsCard';
 import { ArticleImage } from './ArticleImage';
+import { CategoryTakeawayPanel } from './CategoryTakeawayPanel';
 import { formatToTimezone } from '../utils/dateFormatter';
 
 const PULL_THRESHOLD = 68;
 const MAX_PULL_DISTANCE = 112;
 const TOP_LATEST_LIMIT = 10;
 const PER_CATEGORY_LIMIT = 5;
+const GRID_PAGE_SIZE = 24;
 
 export const NewsGrid: React.FC = () => {
   const {
+    region,
     timezone,
     categories,
     activeCategory,
@@ -41,6 +44,11 @@ export const NewsGrid: React.FC = () => {
 
   const [pullDistance, setPullDistance] = useState(0);
   const [isPulling, setIsPulling] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(GRID_PAGE_SIZE);
+
+  useEffect(() => {
+    setVisibleCount(GRID_PAGE_SIZE);
+  }, [region, activeCategory, activeSource, searchQuery]);
 
   const startYRef = useRef<number | null>(null);
   const startXRef = useRef<number | null>(null);
@@ -59,9 +67,11 @@ export const NewsGrid: React.FC = () => {
 
     const pickedIds = new Set<string>();
     const pickedKeys = new Set<string>();
-    const perCategoryLatest = [];
+    const picked = [];
 
+    // 1. Pick the newest story from each category for cross-desk diversity
     for (const category of categories) {
+      if (picked.length >= TOP_LATEST_LIMIT) break;
       const newestInCategory = filteredArticles.find((item) => {
         if (item.categoryId !== category.id) return false;
         const dedupeKey = `${item.link}::${item.title}`;
@@ -71,11 +81,23 @@ export const NewsGrid: React.FC = () => {
       if (newestInCategory) {
         pickedIds.add(newestInCategory.id);
         pickedKeys.add(`${newestInCategory.link}::${newestInCategory.title}`);
-        perCategoryLatest.push(newestInCategory);
+        picked.push(newestInCategory);
       }
     }
 
-    return perCategoryLatest.sort((a, b) => b.timestamp - a.timestamp);
+    // 2. Fill up to TOP_LATEST_LIMIT (10) with the remaining newest stories overall
+    if (picked.length < TOP_LATEST_LIMIT) {
+      for (const item of filteredArticles) {
+        if (picked.length >= TOP_LATEST_LIMIT) break;
+        const dedupeKey = `${item.link}::${item.title}`;
+        if (pickedIds.has(item.id) || pickedKeys.has(dedupeKey)) continue;
+        pickedIds.add(item.id);
+        pickedKeys.add(dedupeKey);
+        picked.push(item);
+      }
+    }
+
+    return picked.sort((a, b) => b.timestamp - a.timestamp);
   }, [categories, filteredArticles, isFrontPageMode]);
 
   const categorySections = useMemo(() => {
@@ -319,6 +341,8 @@ export const NewsGrid: React.FC = () => {
                 }`}
           </p>
         </div>
+
+        <CategoryTakeawayPanel />
 
         {/* Loading Skeleton State */}
         {loading ? (
@@ -667,16 +691,30 @@ export const NewsGrid: React.FC = () => {
           </div>
         ) : (
           /* Single Category / Filtered Grid View */
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-            {filteredArticles.map((article, index) => (
-              <NewsCard
-                key={article.id}
-                article={article}
-                index={index}
-                onSelect={setSelectedArticle}
-                onShare={openShareArticle}
-              />
-            ))}
+          <div className="space-y-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+              {filteredArticles.slice(0, visibleCount).map((article, index) => (
+                <NewsCard
+                  key={article.id}
+                  article={article}
+                  index={index}
+                  onSelect={setSelectedArticle}
+                  onShare={openShareArticle}
+                />
+              ))}
+            </div>
+
+            {filteredArticles.length > visibleCount && (
+              <div className="flex justify-center pt-2">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + GRID_PAGE_SIZE)}
+                  className="min-h-[44px] px-6 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                >
+                  Load more stories ({filteredArticles.length - visibleCount} remaining)
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

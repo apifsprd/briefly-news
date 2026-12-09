@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import {
   ArticleItem,
+  CategoryTakeawayData,
   RegionCode,
   RSSCategory,
   RSSSource,
@@ -21,6 +22,13 @@ import {
   fetchRSSDirectory,
   getCuratedAllSources,
 } from '../services/rssService';
+import {
+  getTakeawayInputState,
+  getTakeawaySlotKey,
+  isTakeawayExpired,
+  readLocalTakeawayMap,
+  requestCategoryTakeaway,
+} from '../services/takeawayService';
 import { showMonochromeAlert, showMonochromeToast } from '../utils/alert';
 import {
   decodeSharedArticle,
@@ -55,6 +63,14 @@ interface NewsContextValue {
   closeShare: () => void;
   toggleTheme: () => void;
   refreshCurrentView: () => Promise<void>;
+  activeTakeaway: CategoryTakeawayData | null;
+  takeawaySampleCount: number;
+  isTakeawayStale: boolean;
+  takeawayLoading: boolean;
+  takeawayError: string | null;
+  takeawayCollapsed: boolean;
+  generateCategoryTakeaway: (forceRefresh?: boolean) => Promise<void>;
+  toggleTakeawayCollapsed: () => void;
 }
 
 export const NewsContext = createContext<NewsContextValue | undefined>(
@@ -64,6 +80,62 @@ export const NewsContext = createContext<NewsContextValue | undefined>(
 const THEME_STORAGE_KEY = 'briefly-theme';
 const REGION_STORAGE_KEY = 'briefly_region';
 const TIMEZONE_STORAGE_KEY = 'briefly_timezone';
+const FEED_CACHE_STORAGE_KEY = 'briefly_feed_cache_v1';
+const MAX_PERSISTED_CATEGORIES = 6;
+const MAX_PERSISTED_ITEMS_PER_KEY = 60;
+
+interface PersistedFeedCache {
+  order: string[];
+  entries: Record<string, ArticleItem[]>;
+}
+
+function readPersistedFeedCache(): Record<string, ArticleItem[]> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(FEED_CACHE_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as PersistedFeedCache;
+    if (!parsed || typeof parsed.entries !== 'object') return {};
+    return parsed.entries;
+  } catch {
+    return {};
+  }
+}
+
+function writePersistedFeedCache(
+  cacheMap: Record<string, ArticleItem[]>,
+  latestKey: string
+): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const existingRaw = window.localStorage.getItem(FEED_CACHE_STORAGE_KEY);
+    let order: string[] = [];
+    if (existingRaw) {
+      const parsed = JSON.parse(existingRaw) as Partial<PersistedFeedCache>;
+      if (Array.isArray(parsed.order)) {
+        order = parsed.order.filter((k) => k !== latestKey && cacheMap[k]);
+      }
+    }
+    order.unshift(latestKey);
+    const trimmedKeys = order.slice(0, MAX_PERSISTED_CATEGORIES);
+    const entries: Record<string, ArticleItem[]> = {};
+    for (const key of trimmedKeys) {
+      const list = cacheMap[key];
+      if (!list) continue;
+      entries[key] = list.slice(0, MAX_PERSISTED_ITEMS_PER_KEY).map((item) => ({
+        ...item,
+        // Trim long reader paragraphs in localStorage backup to keep quota light
+        paragraphs: item.paragraphs?.slice(0, 3),
+      }));
+    }
+    window.localStorage.setItem(
+      FEED_CACHE_STORAGE_KEY,
+      JSON.stringify({ order: trimmedKeys, entries })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 function getInitialTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'light';
@@ -108,6 +180,8 @@ function getCacheKey(region: RegionCode, categoryId: string): string {
 export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
+  const initialPersisted = useMemo(() => readPersistedFeedCache(), []);
+
   const [region, setRegionState] = useState<RegionCode>(getInitialRegion);
   const [timezone, setTimezoneState] =
     useState<TimezoneCode>(getInitialTimezone);
@@ -116,27 +190,42 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
   const [activeCategory, setActiveCategoryState] = useState<string>('all');
   const [activeSource, setActiveSource] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [articlesByCategory, setArticlesByCategory] = useState<
-    Record<string, ArticleItem[]>
-  >({});
-  const [loading, setLoading] = useState<boolean>(true);
+  const [articlesByCategory, setArticlesByCategory] =
+    useState<Record<string, ArticleItem[]>>(initialPersisted);
+  const [loading, setLoading] = useState<boolean>(
+    () => !initialPersisted[getCacheKey(getInitialRegion(), 'all')]
+  );
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [selectedArticle, setSelectedArticleState] =
     useState<ArticleItem | null>(getInitialSharedArticle);
   const [shareTarget, setShareTarget] = useState<ShareTarget>(null);
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
+  const [takeawaysByKey, setTakeawaysByKey] = useState<
+    Record<string, CategoryTakeawayData>
+  >(() => readLocalTakeawayMap());
+  const [takeawayLoadingByKey, setTakeawayLoadingByKey] = useState<
+    Record<string, boolean>
+  >({});
+  const [takeawayErrorByKey, setTakeawayErrorByKey] = useState<
+    Record<string, string | null>
+  >({});
+  const [takeawayCollapsedByKey, setTakeawayCollapsedByKey] = useState<
+    Record<string, boolean>
+  >({});
 
-  const cacheRef = useRef<Record<string, ArticleItem[]>>({});
+  const cacheRef = useRef<Record<string, ArticleItem[]>>(initialPersisted);
   const directoryCacheRef = useRef<
     Partial<Record<RegionCode, { categories: RSSCategory[]; sources: RSSSource[] }>>
   >({});
   const activeRegionRef = useRef<RegionCode>(region);
+  const feedAbortRef = useRef<AbortController | null>(null);
+  const takeawayAbortRef = useRef<Record<string, AbortController>>({});
+  const fetchedInSessionRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     activeRegionRef.current = region;
   }, [region]);
 
-  // Sync Tailwind dark class on <html>
   useEffect(() => {
     const root = document.documentElement;
     if (theme === 'dark') {
@@ -147,12 +236,10 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   }, [theme]);
 
-  // Keep document Open Graph & Twitter Card meta tags synced with active article
   useEffect(() => {
     syncDocumentMetaTags(selectedArticle);
   }, [selectedArticle]);
 
-  // Network offline alert
   useEffect(() => {
     const handleOffline = () => {
       showMonochromeAlert(
@@ -175,17 +262,37 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
     ) => {
       const force = Boolean(options?.forceRefresh);
       const cacheKey = getCacheKey(targetRegion, categoryId);
+      const hasSessionCache = fetchedInSessionRef.current.has(cacheKey);
+      const hasPersistedCache = Boolean(cacheRef.current[cacheKey]?.length);
 
-      if (!force && cacheRef.current[cacheKey]) {
+      if (!force && hasSessionCache && hasPersistedCache) {
         if (activeRegionRef.current === targetRegion) {
           setLoading(false);
         }
         return;
       }
 
+      // If offline and persisted cache exists, keep cached data without failing
+      if (
+        typeof navigator !== 'undefined' &&
+        !navigator.onLine &&
+        hasPersistedCache
+      ) {
+        if (activeRegionRef.current === targetRegion) {
+          setLoading(false);
+          setIsRefreshing(false);
+        }
+        return;
+      }
+
+      feedAbortRef.current?.abort();
+      const controller = new AbortController();
+      feedAbortRef.current = controller;
+
       if (activeRegionRef.current === targetRegion) {
-        if (force) {
+        if (force || hasPersistedCache) {
           setIsRefreshing(true);
+          setLoading(false);
         } else {
           setLoading(true);
         }
@@ -204,13 +311,27 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
         }
 
         const { articles, failedSources, apiUnavailable } =
-          await fetchBatchSources(targetSources, force, targetRegion);
+          await fetchBatchSources(
+            targetSources,
+            force,
+            targetRegion,
+            controller.signal
+          );
 
-        cacheRef.current[cacheKey] = articles;
-        setArticlesByCategory((prev) => ({
-          ...prev,
-          [cacheKey]: articles,
-        }));
+        if (controller.signal.aborted) return;
+
+        // Avoid wiping out persisted cache if offline / total outage
+        if (articles.length > 0 || !hasPersistedCache) {
+          cacheRef.current[cacheKey] = articles;
+          setArticlesByCategory((prev) => ({
+            ...prev,
+            [cacheKey]: articles,
+          }));
+          if (articles.length > 0) {
+            fetchedInSessionRef.current.add(cacheKey);
+            writePersistedFeedCache(cacheRef.current, cacheKey);
+          }
+        }
 
         if (activeRegionRef.current !== targetRegion) {
           return;
@@ -225,7 +346,9 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
         } else if (articles.length === 0 && failedSources.length > 0) {
           showMonochromeAlert(
             'Unable to Load Feeds',
-            'None of the publishers in this category responded in time. Please check your connection or try refreshing.',
+            hasPersistedCache
+              ? 'Publishers could not be reached right now. Showing previously cached headlines.'
+              : 'None of the publishers in this category responded in time. Please check your connection or try refreshing.',
             'error'
           );
         } else if (failedSources.length > 0) {
@@ -237,7 +360,10 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
         } else if (force) {
           showMonochromeToast('Headlines updated', 'success');
         }
-      } catch {
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return;
+        }
         if (activeRegionRef.current === targetRegion) {
           showMonochromeAlert(
             'Feed Error',
@@ -246,7 +372,10 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
           );
         }
       } finally {
-        if (activeRegionRef.current === targetRegion) {
+        if (
+          !controller.signal.aborted &&
+          activeRegionRef.current === targetRegion
+        ) {
           setLoading(false);
           setIsRefreshing(false);
         }
@@ -255,9 +384,8 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
     []
   );
 
-  // Load regional RSS directory and curated 'all' feed whenever region changes
   useEffect(() => {
-    let active = true;
+    const dirController = new AbortController();
     const targetRegion = region;
 
     (async () => {
@@ -272,13 +400,15 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
         setSources([]);
       }
 
-      if (!cacheRef.current[initialCacheKey]) {
+      if (!cacheRef.current[initialCacheKey]?.length) {
         setLoading(true);
       }
 
       try {
-        const dir = cachedDir ?? (await fetchRSSDirectory(targetRegion));
-        if (!active) return;
+        const dir =
+          cachedDir ??
+          (await fetchRSSDirectory(targetRegion, dirController.signal));
+        if (dirController.signal.aborted) return;
 
         directoryCacheRef.current[targetRegion] = dir;
         setCategories(dir.categories);
@@ -289,8 +419,8 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
           dir.categories,
           dir.sources
         );
-      } catch {
-        if (!active) return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
         setLoading(false);
         showMonochromeAlert(
           'Configuration Error',
@@ -301,7 +431,8 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
     })();
 
     return () => {
-      active = false;
+      dirController.abort();
+      feedAbortRef.current?.abort();
     };
   }, [region, loadCategoryFeeds]);
 
@@ -427,12 +558,113 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
           return false;
         }
       }
-      if (query && !item.title.toLowerCase().includes(query)) {
-        return false;
+      if (query) {
+        const inTitle = item.title.toLowerCase().includes(query);
+        const inDesc = item.description.toLowerCase().includes(query);
+        const inSource = item.sourceName.toLowerCase().includes(query);
+        if (!inTitle && !inDesc && !inSource) {
+          return false;
+        }
       }
       return true;
     });
   }, [articles, activeSource, searchQuery]);
+
+  const activeTakeawaySlotKey = getTakeawaySlotKey(region, activeCategory);
+  const activeCategoryName = useMemo(() => {
+    if (activeCategory === 'all') {
+      return region === 'ID' ? 'Semua Berita Terbaru' : 'All Latest Headlines';
+    }
+    return (
+      categories.find((c) => c.id === activeCategory)?.name || activeCategory
+    );
+  }, [activeCategory, categories, region]);
+
+  const takeawayInputState = useMemo(
+    () =>
+      getTakeawayInputState(region, activeCategory, articles, categories),
+    [region, activeCategory, articles, categories]
+  );
+
+  const activeTakeaway = useMemo(() => {
+    const entry = takeawaysByKey[activeTakeawaySlotKey];
+    if (!entry || isTakeawayExpired(entry)) return null;
+    return entry;
+  }, [takeawaysByKey, activeTakeawaySlotKey]);
+
+  const isTakeawayStale = useMemo(() => {
+    if (!activeTakeaway) return false;
+    if (takeawayInputState.articleCount === 0) return false;
+    return activeTakeaway.fingerprint !== takeawayInputState.fingerprint;
+  }, [activeTakeaway, takeawayInputState]);
+
+  const takeawayLoading = Boolean(takeawayLoadingByKey[activeTakeawaySlotKey]);
+  const takeawayError = takeawayErrorByKey[activeTakeawaySlotKey] ?? null;
+  const takeawayCollapsed = Boolean(
+    takeawayCollapsedByKey[activeTakeawaySlotKey]
+  );
+
+  const generateCategoryTakeaway = useCallback(
+    async (forceRefresh = false) => {
+      const targetRegion = region;
+      const targetCategoryId = activeCategory;
+      const targetCategoryName = activeCategoryName;
+      const targetArticles = articles;
+      const targetCategories = categories;
+      const slotKey = getTakeawaySlotKey(targetRegion, targetCategoryId);
+
+      if (targetArticles.length === 0) return;
+
+      takeawayAbortRef.current[slotKey]?.abort();
+      const controller = new AbortController();
+      takeawayAbortRef.current[slotKey] = controller;
+
+      setTakeawayLoadingByKey((prev) => ({ ...prev, [slotKey]: true }));
+      setTakeawayErrorByKey((prev) => ({ ...prev, [slotKey]: null }));
+      setTakeawayCollapsedByKey((prev) => ({ ...prev, [slotKey]: false }));
+
+      try {
+        const result = await requestCategoryTakeaway({
+          region: targetRegion,
+          categoryId: targetCategoryId,
+          categoryName: targetCategoryName,
+          articles: targetArticles,
+          categories: targetCategories,
+          forceRefresh,
+          signal: controller.signal,
+        });
+
+        if (controller.signal.aborted) return;
+
+        setTakeawaysByKey((prev) => ({
+          ...prev,
+          [slotKey]: result,
+        }));
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Unable to generate category takeaway.';
+        setTakeawayErrorByKey((prev) => ({
+          ...prev,
+          [slotKey]: message,
+        }));
+      } finally {
+        if (!controller.signal.aborted) {
+          setTakeawayLoadingByKey((prev) => ({ ...prev, [slotKey]: false }));
+        }
+      }
+    },
+    [region, activeCategory, activeCategoryName, articles, categories]
+  );
+
+  const toggleTakeawayCollapsed = useCallback(() => {
+    setTakeawayCollapsedByKey((prev) => ({
+      ...prev,
+      [activeTakeawaySlotKey]: !prev[activeTakeawaySlotKey],
+    }));
+  }, [activeTakeawaySlotKey]);
 
   const value = useMemo<NewsContextValue>(
     () => ({
@@ -462,6 +694,14 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
       closeShare,
       toggleTheme,
       refreshCurrentView,
+      activeTakeaway,
+      takeawaySampleCount: takeawayInputState.articleCount,
+      isTakeawayStale,
+      takeawayLoading,
+      takeawayError,
+      takeawayCollapsed,
+      generateCategoryTakeaway,
+      toggleTakeawayCollapsed,
     }),
     [
       region,
@@ -488,6 +728,14 @@ export const NewsProvider: React.FC<{ children: React.ReactNode }> = ({
       closeShare,
       refreshCurrentView,
       toggleTheme,
+      activeTakeaway,
+      takeawayInputState.articleCount,
+      isTakeawayStale,
+      takeawayLoading,
+      takeawayError,
+      takeawayCollapsed,
+      generateCategoryTakeaway,
+      toggleTakeawayCollapsed,
     ]
   );
 

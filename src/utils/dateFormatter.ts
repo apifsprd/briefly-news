@@ -11,13 +11,13 @@ export const TIMEZONE_MAP: Record<TimezoneCode, TimezoneOption> = {
   },
   ET: {
     code: 'ET',
-    label: 'Eastern Time (AS)',
+    label: 'Eastern Time (US)',
     ianaTimeZone: 'America/New_York',
     offsetLabel: 'UTC-5 / UTC-4 DST',
   },
   UK: {
     code: 'UK',
-    label: 'British Time (Inggris)',
+    label: 'UK Time (London)',
     ianaTimeZone: 'Europe/London',
     offsetLabel: 'GMT / BST DST',
   },
@@ -29,9 +29,6 @@ export const TIMEZONE_MAP: Record<TimezoneCode, TimezoneOption> = {
   },
 };
 
-/**
- * Mengonversi pubDate berita ke string format lokal berdasarkan zona waktu aktif
- */
 export function formatToTimezone(
   dateInput: string | Date,
   tzCode: TimezoneCode = 'WIB'
@@ -39,12 +36,12 @@ export function formatToTimezone(
   const date = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
 
   if (Number.isNaN(date.getTime())) {
-    return 'Waktu tidak valid';
+    return 'Invalid date';
   }
 
   const config = TIMEZONE_MAP[tzCode] || TIMEZONE_MAP.WIB;
 
-  const formatter = new Intl.DateTimeFormat('id-ID', {
+  const formatter = new Intl.DateTimeFormat('en-GB', {
     timeZone: config.ianaTimeZone,
     day: '2-digit',
     month: 'short',
@@ -58,9 +55,6 @@ export function formatToTimezone(
   return `${formatter.format(date)} ${config.code}`;
 }
 
-/**
- * Mengembalikan hasil format tanggal untuk ke-4 zona waktu sekaligus (digunakan di Reader Modal)
- */
 export function formatAllTimezones(
   dateInput: string | Date
 ): Record<TimezoneCode, string> {

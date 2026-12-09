@@ -10,6 +10,7 @@ import {
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import { useNews } from '../context/NewsContext';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export const Header: React.FC = () => {
   const {
@@ -69,7 +70,7 @@ export const Header: React.FC = () => {
           )}
         </div>
 
-        {/* Zone 3: Utility controls (mobile search trigger, refresh, theme toggle) */}
+        {/* Zone 3: Utility controls (mobile search trigger, install, refresh, share, theme toggle) */}
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             type="button"
@@ -83,6 +84,8 @@ export const Header: React.FC = () => {
               className="text-sm"
             />
           </button>
+
+          <PWAInstallButton />
 
           <button
             type="button"

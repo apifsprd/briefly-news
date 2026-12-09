@@ -13,15 +13,15 @@
           "url": "https://www.cna.id/api/v1/rss-outbound-feed?_format=xml&category=3321"
         },
         {
-          "name": "JawaPos",
+          "name": "JawaPos Ekonomi",
           "url": "https://www.jawapos.com/rss/Ekonomi/rss.xml"
         },
         {
-          "name": "JawaPos",
+          "name": "JawaPos Bisnis",
           "url": "https://www.jawapos.com/rss/Bisnis/rss.xml"
         },
         {
-          "name": "JawaPos",
+          "name": "JawaPos Finance",
           "url": "https://www.jawapos.com/rss/Finance/rss.xml"
         },
         {

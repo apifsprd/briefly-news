@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -29,10 +29,14 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
   onShare,
 }) => {
   const { timezone } = useNews();
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const allTimezones = article ? formatAllTimezones(article.pubDate) : null;
 
   useEffect(() => {
     if (!article) return;
+
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -43,12 +47,24 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
+    const focusTimer = window.setTimeout(() => {
+      closeButtonRef.current?.focus();
+    }, 30);
 
     return () => {
+      window.clearTimeout(focusTimer);
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
+      previousFocusRef.current?.focus?.();
     };
   }, [article, onClose]);
+
+  const bodyParagraphs =
+    article?.paragraphs && article.paragraphs.length > 0
+      ? article.paragraphs
+      : article?.description
+      ? [article.description]
+      : [];
 
   return (
     <AnimatePresence>
@@ -90,6 +106,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
               </div>
 
               <button
+                ref={closeButtonRef}
                 type="button"
                 onClick={onClose}
                 aria-label="Close reader mode"
@@ -151,8 +168,10 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
               className="aspect-[16/9] max-h-64 w-full rounded-xl mb-5"
             />
 
-            <div className="text-sm sm:text-base leading-relaxed text-zinc-700 dark:text-zinc-300 mb-8 max-w-prose">
-              {article.description}
+            <div className="space-y-3.5 text-sm sm:text-base leading-relaxed text-zinc-700 dark:text-zinc-300 mb-8 max-w-prose">
+              {bodyParagraphs.map((para, idx) => (
+                <p key={idx}>{para}</p>
+              ))}
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3">

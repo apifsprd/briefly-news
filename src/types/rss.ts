@@ -41,6 +41,7 @@ export interface ArticleItem {
   title: string;
   link: string;
   description: string;
+  paragraphs?: string[];
   imageUrl?: string;
   pubDate: string;
   timestamp: number;
@@ -63,3 +64,9 @@ export type ShareTarget =
   | { type: 'site' }
   | { type: 'article'; article: ArticleItem }
   | null;
+
+export type {
+  CategoryTakeawayData,
+  TakeawayApiResponse,
+} from '../../shared/takeaways';
+
