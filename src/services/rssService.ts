@@ -1,27 +1,16 @@
+import { deduplicateArticles } from '../../shared/feedParser';
+import {
+  buildSourceId,
+  extractBrandKey,
+} from '../../shared/api/directory';
 import {
   ArticleItem,
-  FeedApiResponse,
+  CategoryApiResponse,
   RegionCode,
   RSSCategory,
   RSSDirectorySchema,
   RSSSource,
 } from '../types/rss';
-
-function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-}
-
-function shortHash(value: string): string {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < value.length; i += 1) {
-    hash ^= value.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return (hash >>> 0).toString(36).slice(0, 5);
-}
 
 export async function fetchRSSDirectory(
   region: RegionCode = 'ID',
@@ -43,12 +32,14 @@ export async function fetchRSSDirectory(
 
   for (const cat of categories) {
     for (const feed of cat.feeds) {
+      const url = feed.url.trim();
       sources.push({
-        id: `${region.toLowerCase()}-${cat.id}-${slugify(feed.name)}-${shortHash(feed.url)}`,
+        id: buildSourceId(region, cat.id, feed.name, url),
         name: feed.name,
+        brandKey: extractBrandKey(url, feed.name),
         categoryId: cat.id,
         categoryName: cat.name,
-        url: feed.url,
+        url,
       });
     }
   }
@@ -56,136 +47,157 @@ export async function fetchRSSDirectory(
   return { categories, sources };
 }
 
-export async function fetchSourceArticles(
-  source: RSSSource,
-  forceRefresh = false,
-  region?: RegionCode,
-  signal?: AbortSignal
-): Promise<ArticleItem[]> {
-  const params = new URLSearchParams({
-    url: source.url,
-    sourceId: source.id,
-    sourceName: source.name,
-    categoryId: source.categoryId,
-    categoryName: source.categoryName,
-  });
+/**
+ * Mirrors the server's round-robin unique-brand curation for the Front Page ('all')
+ * so the source filter bar matches the feeds aggregated by /api/category.
+ */
+export function getCuratedAllSources(
+  categories: RSSCategory[],
+  allSources: RSSSource[],
+  perCategoryLimit = 2
+): RSSSource[] {
+  const brandUsage = new Map<string, number>();
+  const selected: RSSSource[] = [];
 
+  for (const category of categories) {
+    const categorySources = allSources.filter(
+      (src) => src.categoryId === category.id
+    );
+
+    const uniqueBrandCandidates: RSSSource[] = [];
+    const seenBrands = new Set<string>();
+    for (const src of categorySources) {
+      const brand = src.brandKey || extractBrandKey(src.url, src.name);
+      if (seenBrands.has(brand)) continue;
+      seenBrands.add(brand);
+      uniqueBrandCandidates.push(src);
+    }
+
+    const ranked = uniqueBrandCandidates
+      .map((src, idx) => {
+        const brand = src.brandKey || extractBrandKey(src.url, src.name);
+        return {
+          src,
+          idx,
+          brand,
+          usage: brandUsage.get(brand) ?? 0,
+        };
+      })
+      .sort((a, b) => a.usage - b.usage || a.idx - b.idx);
+
+    for (const entry of ranked.slice(0, perCategoryLimit)) {
+      brandUsage.set(entry.brand, (brandUsage.get(entry.brand) ?? 0) + 1);
+      selected.push(entry.src);
+    }
+  }
+
+  return selected;
+}
+
+async function fetchCategoryChunkApi(
+  region: RegionCode,
+  categoryId: string,
+  chunk: number,
+  forceRefresh: boolean,
+  signal?: AbortSignal
+): Promise<CategoryApiResponse> {
+  const params = new URLSearchParams({
+    region,
+    category: categoryId,
+    chunk: String(chunk),
+  });
   if (forceRefresh) {
     params.set('refresh', '1');
   }
 
-  const response = await fetch(`/api/feed?${params.toString()}`, { signal });
+  const response = await fetch(`/api/category?${params.toString()}`, {
+    signal,
+  });
   const contentType = response.headers.get('content-type') || '';
 
   if (!contentType.includes('application/json')) {
     throw new Error('API_UNAVAILABLE');
   }
 
-  if (!response.ok) {
-    throw new Error(`Unable to fetch ${source.name}`);
+  const payload = (await response.json()) as CategoryApiResponse;
+  if (!response.ok || payload.status !== 'ok') {
+    throw new Error(payload.message || 'Unable to load category feeds.');
   }
 
-  const payload = (await response.json()) as FeedApiResponse;
-  if (payload.status !== 'ok' || !payload.items) {
-    throw new Error(payload.message || `Unable to parse ${source.name}`);
-  }
-
-  return payload.items.map((item) => ({
-    ...item,
-    ...(region ? { region } : {}),
-  }));
+  return payload;
 }
 
-export function getCuratedAllSources(
-  categories: RSSCategory[],
-  allSources: RSSSource[],
-  perCategoryLimit = 2
-): RSSSource[] {
-  const selected: RSSSource[] = [];
-  for (const category of categories) {
-    const matching = allSources
-      .filter((src) => src.categoryId === category.id)
-      .slice(0, perCategoryLimit);
-    selected.push(...matching);
-  }
-  return selected;
-}
-
-const MAX_CONCURRENT_FETCHES = 8;
-
-export async function fetchBatchSources(
-  sources: RSSSource[],
+export async function fetchCategoryArticles(
+  region: RegionCode,
+  categoryId: string,
   forceRefresh = false,
-  region?: RegionCode,
   signal?: AbortSignal
 ): Promise<{
   articles: ArticleItem[];
   failedSources: string[];
   apiUnavailable: boolean;
 }> {
-  const results: Array<PromiseSettledResult<ArticleItem[]>> = new Array(
-    sources.length
-  );
-  let cursor = 0;
+  try {
+    const firstChunk = await fetchCategoryChunkApi(
+      region,
+      categoryId,
+      0,
+      forceRefresh,
+      signal
+    );
 
-  async function worker() {
-    while (cursor < sources.length) {
-      if (signal?.aborted) {
-        throw new DOMException('Aborted', 'AbortError');
-      }
-      const index = cursor;
-      cursor += 1;
-      try {
-        const value = await fetchSourceArticles(
-          sources[index],
-          forceRefresh,
-          region,
-          signal
-        );
-        results[index] = { status: 'fulfilled', value };
-      } catch (reason) {
-        if (reason instanceof DOMException && reason.name === 'AbortError') {
-          throw reason;
+    const allArticles: ArticleItem[] = [...(firstChunk.articles || [])];
+    const failedSources: string[] = [...(firstChunk.failedSources || [])];
+    const totalChunks = firstChunk.totalChunks ?? 1;
+
+    if (totalChunks > 1) {
+      const remainingIndices = Array.from(
+        { length: totalChunks - 1 },
+        (_, idx) => idx + 1
+      );
+
+      const restResults = await Promise.allSettled(
+        remainingIndices.map((chunkIdx) =>
+          fetchCategoryChunkApi(
+            region,
+            categoryId,
+            chunkIdx,
+            forceRefresh,
+            signal
+          )
+        )
+      );
+
+      for (const result of restResults) {
+        if (result.status === 'fulfilled') {
+          allArticles.push(...(result.value.articles || []));
+          failedSources.push(...(result.value.failedSources || []));
+        } else if (
+          result.reason instanceof DOMException &&
+          result.reason.name === 'AbortError'
+        ) {
+          throw result.reason;
         }
-        results[index] = { status: 'rejected', reason };
       }
     }
+
+    const deduped = deduplicateArticles(allArticles);
+    return {
+      articles: deduped,
+      failedSources: Array.from(new Set(failedSources)),
+      apiUnavailable: false,
+    };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw err;
+    }
+    if (err instanceof Error && err.message === 'API_UNAVAILABLE') {
+      return {
+        articles: [],
+        failedSources: [],
+        apiUnavailable: true,
+      };
+    }
+    throw err;
   }
-
-  const workerCount = Math.min(MAX_CONCURRENT_FETCHES, sources.length);
-  await Promise.all(Array.from({ length: workerCount }, () => worker()));
-
-  const articles: ArticleItem[] = [];
-  const failedSources: string[] = [];
-  let unavailableCount = 0;
-
-  results.forEach((result, index) => {
-    if (!result) return;
-    if (result.status === 'fulfilled') {
-      articles.push(...result.value);
-    } else {
-      failedSources.push(sources[index].name);
-      if (
-        result.reason instanceof Error &&
-        result.reason.message === 'API_UNAVAILABLE'
-      ) {
-        unavailableCount += 1;
-      }
-    }
-  });
-
-  const apiUnavailable =
-    sources.length > 0 && unavailableCount === sources.length;
-
-  const seenLinks = new Set<string>();
-  const uniqueArticles = articles
-    .sort((a, b) => b.timestamp - a.timestamp)
-    .filter((article) => {
-      const key = `${article.link}::${article.title}`;
-      if (seenLinks.has(key)) return false;
-      seenLinks.add(key);
-      return true;
-    });
-
-  return { articles: uniqueArticles, failedSources, apiUnavailable };
 }

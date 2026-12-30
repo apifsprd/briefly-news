@@ -1,4 +1,6 @@
 import React, { useEffect, useRef } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faThumbtack } from '@fortawesome/free-solid-svg-icons';
 import { useNews } from '../context/NewsContext';
 import { RegionSwitcher } from './RegionSwitcher';
 import { TimezoneSelector } from './TimezoneSelector';
@@ -6,12 +8,14 @@ import { TimezoneSelector } from './TimezoneSelector';
 export const CategoryFilter: React.FC = () => {
   const {
     region,
+    messages,
     categories,
     activeCategory,
     setActiveCategory,
     activeSource,
     setActiveSource,
     availableSourcesInView,
+    isCategoryPinned,
   } = useNews();
 
   const categoryTrackRef = useRef<HTMLDivElement>(null);
@@ -64,7 +68,7 @@ export const CategoryFilter: React.FC = () => {
 
   const getTextLinkClassName = (isActive: boolean) => {
     const base =
-      'min-h-[44px] px-0.5 text-xs sm:text-sm whitespace-nowrap shrink-0 inline-flex items-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100 underline-offset-[6px]';
+      'min-h-[44px] px-0.5 text-xs sm:text-sm whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100 underline-offset-[6px]';
 
     if (isActive) {
       return `${base} font-semibold text-zinc-950 dark:text-zinc-50 underline decoration-2 decoration-zinc-900 dark:decoration-zinc-100`;
@@ -75,7 +79,7 @@ export const CategoryFilter: React.FC = () => {
 
   return (
     <section
-      aria-label="News filters"
+      aria-label={messages.filters.sectionAria}
       className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 sm:py-2 flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-5">
@@ -89,7 +93,7 @@ export const CategoryFilter: React.FC = () => {
           <div
             ref={categoryTrackRef}
             role="tablist"
-            aria-label="Categories"
+            aria-label={messages.filters.categoriesAria}
             className={`${trackClassName} flex-1`}
           >
             <button
@@ -99,11 +103,12 @@ export const CategoryFilter: React.FC = () => {
               onClick={() => setActiveCategory('all')}
               className={getTextLinkClassName(activeCategory === 'all')}
             >
-              All
+              {messages.common.all}
             </button>
 
             {categories.map((category) => {
               const isActive = activeCategory === category.id;
+              const pinned = isCategoryPinned(category.id);
               return (
                 <button
                   key={category.id}
@@ -113,7 +118,14 @@ export const CategoryFilter: React.FC = () => {
                   onClick={() => setActiveCategory(category.id)}
                   className={getTextLinkClassName(isActive)}
                 >
-                  {category.name}
+                  {pinned && (
+                    <FontAwesomeIcon
+                      icon={faThumbtack}
+                      aria-hidden="true"
+                      className="text-[10px] opacity-60"
+                    />
+                  )}
+                  <span>{category.name}</span>
                 </button>
               );
             })}
@@ -124,7 +136,7 @@ export const CategoryFilter: React.FC = () => {
         <div
           ref={sourceTrackRef}
           role="group"
-          aria-label="Sources"
+          aria-label={messages.filters.sourcesAria}
           className={`${trackClassName} lg:flex-1 lg:border-l lg:border-zinc-200 lg:dark:border-zinc-800 lg:pl-5`}
         >
           <button
@@ -133,7 +145,7 @@ export const CategoryFilter: React.FC = () => {
             onClick={() => setActiveSource('all')}
             className={getTextLinkClassName(activeSource === 'all')}
           >
-            All Sources
+            {messages.common.allSources}
           </button>
 
           {availableSourcesInView.map((source) => {

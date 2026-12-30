@@ -1,8 +1,12 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowUpRightFromSquare,
+  faBookmark,
+  faChevronDown,
+  faChevronUp,
+  faCircleInfo,
   faClock,
   faShareNodes,
   faXmark,
@@ -28,10 +32,18 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
   onClose,
   onShare,
 }) => {
-  const { timezone } = useNews();
+  const { messages, timezone, isBookmarked, toggleBookmark } = useNews();
+  const [showAllTz, setShowAllTz] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
-  const allTimezones = article ? formatAllTimezones(article.pubDate) : null;
+
+  const allTimezones = article
+    ? formatAllTimezones(article.pubDate, messages.common.dateUnavailable)
+    : null;
+
+  useEffect(() => {
+    setShowAllTz(false);
+  }, [article?.id]);
 
   useEffect(() => {
     if (!article) return;
@@ -65,6 +77,10 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
       : article?.description
       ? [article.description]
       : [];
+
+  const totalBodyChars = bodyParagraphs.reduce((sum, p) => sum + p.length, 0);
+  const isShortExcerpt = bodyParagraphs.length <= 1 && totalBodyChars < 280;
+  const saved = article ? isBookmarked(article) : false;
 
   return (
     <AnimatePresence>
@@ -109,7 +125,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                 ref={closeButtonRef}
                 type="button"
                 onClick={onClose}
-                aria-label="Close reader mode"
+                aria-label={messages.reader.closeAria}
                 className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
               >
                 <FontAwesomeIcon icon={faXmark} className="text-base" />
@@ -123,43 +139,86 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
               {article.title}
             </h2>
 
-            <div className="mb-5 space-y-2.5">
-              <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
-                <FontAwesomeIcon icon={faClock} className="text-[11px]" />
-                <span>Published {formatToTimezone(article.pubDate, timezone)}</span>
+            {/* Compact 1-line timestamp with optional expandable 4-timezone view */}
+            <div className="mb-5 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                <div className="flex items-center gap-1.5 font-mono tabular-nums">
+                  <FontAwesomeIcon icon={faClock} className="text-[11px]" />
+                  <span>
+                    {messages.reader.publishedPrefix}{' '}
+                    {formatToTimezone(
+                      article.pubDate,
+                      timezone,
+                      messages.common.dateUnavailable
+                    )}
+                  </span>
+                </div>
+
+                {allTimezones && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllTz((prev) => !prev)}
+                    aria-expanded={showAllTz}
+                    className="inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100 transition-colors py-1"
+                  >
+                    <span>
+                      {showAllTz
+                        ? messages.reader.hideAllTimezones
+                        : messages.reader.showAllTimezones}
+                    </span>
+                    <FontAwesomeIcon
+                      icon={showAllTz ? faChevronUp : faChevronDown}
+                      className="text-[9px]"
+                    />
+                  </button>
+                )}
               </div>
 
-              {allTimezones && (
-                <div
-                  aria-label="Published time across timezones"
-                  className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/60"
-                >
-                  {TIMEZONE_ORDER.map((tzCode) => {
-                    const meta = TIMEZONE_MAP[tzCode];
-                    const isActive = timezone === tzCode;
-                    return (
-                      <div
-                        key={tzCode}
-                        className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[11px] ${
-                          isActive
-                            ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 font-semibold'
-                            : 'text-zinc-600 dark:text-zinc-400'
-                        }`}
-                      >
-                        <span className="truncate" title={`${meta.label} (${meta.offsetLabel})`}>
-                          {meta.label}
-                        </span>
-                        <time
-                          dateTime={article.pubDate}
-                          className="font-mono tabular-nums shrink-0"
-                        >
-                          {allTimezones[tzCode]}
-                        </time>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+              <AnimatePresence initial={false}>
+                {showAllTz && allTimezones && (
+                  <motion.div
+                    key="tz-grid"
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.16 }}
+                    className="overflow-hidden"
+                  >
+                    <div
+                      aria-label={messages.reader.allTimezonesAria}
+                      className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/60"
+                    >
+                      {TIMEZONE_ORDER.map((tzCode) => {
+                        const meta = TIMEZONE_MAP[tzCode];
+                        const isActive = timezone === tzCode;
+                        return (
+                          <div
+                            key={tzCode}
+                            className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[11px] ${
+                              isActive
+                                ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 font-semibold'
+                                : 'text-zinc-600 dark:text-zinc-400'
+                            }`}
+                          >
+                            <span
+                              className="truncate"
+                              title={`${meta.label} (${meta.offsetLabel})`}
+                            >
+                              {meta.label}
+                            </span>
+                            <time
+                              dateTime={article.pubDate}
+                              className="font-mono tabular-nums shrink-0"
+                            >
+                              {allTimezones[tzCode]}
+                            </time>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             <ArticleImage
@@ -168,40 +227,66 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
               className="aspect-[16/9] max-h-64 w-full rounded-xl mb-5"
             />
 
-            <div className="space-y-3.5 text-sm sm:text-base leading-relaxed text-zinc-700 dark:text-zinc-300 mb-8 max-w-prose">
+            <div className="space-y-3.5 text-sm sm:text-base leading-relaxed text-zinc-700 dark:text-zinc-300 mb-6 max-w-prose">
               {bodyParagraphs.map((para, idx) => (
                 <p key={idx}>{para}</p>
               ))}
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3">
+            {isShortExcerpt && (
+              <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/60 px-3.5 py-3 text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                <FontAwesomeIcon
+                  icon={faCircleInfo}
+                  className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 shrink-0"
+                />
+                <span>{messages.reader.shortExcerptNote}</span>
+              </div>
+            )}
+
+            <div className="flex flex-col sm:flex-row gap-2.5">
               <a
                 href={article.link}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 bg-zinc-900 dark:bg-zinc-50 text-white dark:text-zinc-950 font-semibold py-3 px-5 rounded-xl hover:opacity-90 transition-opacity text-sm whitespace-nowrap"
               >
-                Read Original Article
+                <span className="truncate">
+                  {messages.reader.readFullAt(article.sourceName)}
+                </span>
                 <FontAwesomeIcon
                   icon={faArrowUpRightFromSquare}
-                  className="text-xs"
+                  className="text-xs shrink-0"
                 />
               </a>
-              <button
-                type="button"
-                onClick={() => onShare(article)}
-                className="min-h-[48px] inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl border border-zinc-200 dark:border-zinc-800 font-semibold text-sm text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors whitespace-nowrap"
-              >
-                <FontAwesomeIcon icon={faShareNodes} className="text-xs" />
-                Share
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                className="min-h-[48px] py-3 px-5 rounded-xl border border-zinc-200 dark:border-zinc-800 font-semibold text-sm text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors whitespace-nowrap"
-              >
-                Close
-              </button>
+
+              <div className="flex gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => toggleBookmark(article)}
+                  aria-pressed={saved}
+                  className={`flex-1 sm:flex-none min-h-[48px] inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl border text-sm font-semibold transition-colors whitespace-nowrap ${
+                    saved
+                      ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                      : 'border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                  }`}
+                >
+                  <FontAwesomeIcon icon={faBookmark} className="text-xs" />
+                  <span>
+                    {saved
+                      ? messages.common.bookmarked
+                      : messages.common.bookmark}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onShare(article)}
+                  className="flex-1 sm:flex-none min-h-[48px] inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-zinc-200 dark:border-zinc-800 font-semibold text-sm text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors whitespace-nowrap"
+                >
+                  <FontAwesomeIcon icon={faShareNodes} className="text-xs" />
+                  <span>{messages.common.share}</span>
+                </button>
+              </div>
             </div>
           </motion.div>
         </motion.div>

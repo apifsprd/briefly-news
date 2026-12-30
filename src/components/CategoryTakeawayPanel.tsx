@@ -1,13 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
+  faArrowUpRightFromSquare,
   faChevronDown,
   faChevronUp,
   faCircleExclamation,
   faRotateRight,
 } from '@fortawesome/free-solid-svg-icons';
 import { useNews } from '../context/NewsContext';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { formatToTimezone } from '../utils/dateFormatter';
 
 interface CategoryTakeawayPanelProps {
@@ -22,7 +24,7 @@ export const CategoryTakeawayPanel: React.FC<CategoryTakeawayPanelProps> = ({
   compact = false,
 }) => {
   const {
-    region,
+    messages,
     timezone,
     activeSource,
     searchQuery,
@@ -30,27 +32,14 @@ export const CategoryTakeawayPanel: React.FC<CategoryTakeawayPanelProps> = ({
     getTakeawayStateForCategory,
     generateCategoryTakeaway,
     toggleTakeawayCollapsed,
+    openCitationArticle,
   } = useNews();
 
-  const [isOnline, setIsOnline] = useState<boolean>(() =>
-    typeof navigator === 'undefined' ? true : navigator.onLine
-  );
-
-  useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
+  const isOnline = useOnlineStatus();
 
   const {
     takeaway: activeTakeaway,
     sampleCount: takeawaySampleCount,
-    isStale: isTakeawayStale,
     loading: takeawayLoading,
     error: takeawayError,
     collapsed: takeawayCollapsed,
@@ -58,7 +47,6 @@ export const CategoryTakeawayPanel: React.FC<CategoryTakeawayPanelProps> = ({
 
   if (
     !categoryId ||
-    categoryId === 'all' ||
     loading ||
     searchQuery.trim() !== '' ||
     activeSource !== 'all' ||
@@ -67,40 +55,18 @@ export const CategoryTakeawayPanel: React.FC<CategoryTakeawayPanelProps> = ({
     return null;
   }
 
-  const isId = region === 'ID';
-  const copy = isId
-    ? {
-        heading: 'Ringkasan Kategori',
-        readyMeta: `${takeawaySampleCount} berita terbaru siap diringkas · On-demand`,
-        offlineMeta: 'Offline · Ringkasan tidak tersedia tanpa koneksi',
-        ctaLabel: `Ringkas ${takeawaySampleCount} Berita`,
-        loadingText: `Meringkas ${takeawaySampleCount} berita terbaru di ${categoryName}...`,
-        errorTitle: 'Gagal membuat ringkasan kategori',
-        retryLabel: 'Coba lagi',
-        updateLabel: 'Perbarui',
-        hideLabel: 'Sembunyikan',
-        showLabel: 'Tampilkan',
-        staleNote: 'Berita baru tersedia',
-        cachedNote: 'Cache 30m',
-        articlesUnit: 'berita',
-        updatedPrefix: 'Diperbarui',
-      }
-    : {
-        heading: 'Category Takeaway',
-        readyMeta: `${takeawaySampleCount} latest stories ready · On-demand`,
-        offlineMeta: 'Offline · Summary unavailable without connection',
-        ctaLabel: `Summarize ${takeawaySampleCount} Latest`,
-        loadingText: `Summarizing ${takeawaySampleCount} latest stories in ${categoryName}...`,
-        errorTitle: 'Unable to generate category takeaway',
-        retryLabel: 'Try again',
-        updateLabel: 'Update',
-        hideLabel: 'Hide',
-        showLabel: 'Show',
-        staleNote: 'Newer stories available',
-        cachedNote: 'Cached 30m',
-        articlesUnit: 'stories',
-        updatedPrefix: 'Updated',
-      };
+  const isDailyBrief = categoryId === 'all';
+  const copy = messages.takeaway;
+  const heading = isDailyBrief ? copy.dailyBriefHeading : copy.categoryHeading;
+  const readyMeta = isDailyBrief
+    ? copy.dailyBriefReadyMeta
+    : copy.categoryReadyMeta(takeawaySampleCount);
+  const ctaLabel = isDailyBrief
+    ? copy.dailyBriefCta
+    : copy.categoryCta(takeawaySampleCount);
+  const loadingText = isDailyBrief
+    ? copy.dailyBriefLoading
+    : copy.categoryLoading(categoryName);
 
   const spacingClass = compact ? 'mb-4' : 'mb-6';
 
@@ -109,16 +75,16 @@ export const CategoryTakeawayPanel: React.FC<CategoryTakeawayPanelProps> = ({
     return (
       <div
         aria-busy="true"
-        aria-label={`${copy.heading} — ${categoryName}`}
+        aria-label={`${heading} — ${categoryName}`}
         className={`${spacingClass} rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/70 p-4 sm:p-5`}
       >
         <div className="flex items-center justify-between gap-3 mb-3">
           <div className="space-y-1">
             <h4 className="font-serif text-base font-semibold text-zinc-900 dark:text-zinc-50">
-              {copy.heading}
+              {heading}
             </h4>
             <p className="text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
-              {copy.loadingText}
+              {loadingText}
             </p>
           </div>
           <FontAwesomeIcon
@@ -140,7 +106,7 @@ export const CategoryTakeawayPanel: React.FC<CategoryTakeawayPanelProps> = ({
   if (takeawayError && !activeTakeaway) {
     return (
       <div
-        aria-label={`${copy.heading} — ${categoryName}`}
+        aria-label={`${heading} — ${categoryName}`}
         className={`${spacingClass} rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50/80 dark:bg-zinc-900/80 p-4 sm:p-5`}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -162,9 +128,7 @@ export const CategoryTakeawayPanel: React.FC<CategoryTakeawayPanelProps> = ({
           <button
             type="button"
             disabled={!isOnline}
-            onClick={() =>
-              void generateCategoryTakeaway(categoryId, categoryName, false)
-            }
+            onClick={() => void generateCategoryTakeaway(categoryId)}
             className="min-h-[44px] px-4 py-2 rounded-lg bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-950 text-xs sm:text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {copy.retryLabel}
@@ -174,22 +138,26 @@ export const CategoryTakeawayPanel: React.FC<CategoryTakeawayPanelProps> = ({
     );
   }
 
-  // State 3: Valid cached or fresh takeaway
+  // State 3: Valid cached or fresh takeaway with clickable source citations
   if (activeTakeaway) {
-    const formattedTime = formatToTimezone(activeTakeaway.generatedAt, timezone);
+    const formattedTime = formatToTimezone(
+      activeTakeaway.generatedAt,
+      timezone,
+      messages.common.dateUnavailable
+    );
 
     return (
       <div
-        aria-label={`${copy.heading} — ${categoryName}`}
+        aria-label={`${heading} — ${categoryName}`}
         className={`${spacingClass} rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/70 p-4 sm:p-5`}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-baseline gap-2.5 flex-wrap">
               <h4 className="font-serif text-base font-semibold text-zinc-900 dark:text-zinc-50">
-                {copy.heading}
+                {heading}
               </h4>
-              {!compact && (
+              {!compact && !isDailyBrief && (
                 <span className="text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
                   {categoryName}
                 </span>
@@ -210,32 +178,10 @@ export const CategoryTakeawayPanel: React.FC<CategoryTakeawayPanelProps> = ({
                   <span>{copy.cachedNote}</span>
                 </>
               )}
-              {isTakeawayStale && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-medium text-zinc-800 dark:text-zinc-200">
-                    {copy.staleNote}
-                  </span>
-                </>
-              )}
             </p>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {isTakeawayStale && (
-              <button
-                type="button"
-                disabled={!isOnline}
-                onClick={() =>
-                  void generateCategoryTakeaway(categoryId, categoryName, true)
-                }
-                className="min-h-[44px] px-3.5 py-2 rounded-lg bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-950 text-xs font-medium inline-flex items-center gap-2 hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <FontAwesomeIcon icon={faRotateRight} className="text-[11px]" />
-                <span>{copy.updateLabel}</span>
-              </button>
-            )}
-
             <button
               type="button"
               onClick={() => toggleTakeawayCollapsed(categoryId)}
@@ -275,7 +221,7 @@ export const CategoryTakeawayPanel: React.FC<CategoryTakeawayPanelProps> = ({
                 {activeTakeaway.headlineSummary}
               </p>
 
-              <ol className="space-y-2.5 max-w-prose">
+              <ol className="space-y-3 max-w-prose">
                 {activeTakeaway.bullets.map((bullet, idx) => (
                   <li
                     key={idx}
@@ -284,7 +230,34 @@ export const CategoryTakeawayPanel: React.FC<CategoryTakeawayPanelProps> = ({
                     <span className="font-mono tabular-nums text-xs text-zinc-400 dark:text-zinc-500 shrink-0">
                       {String(idx + 1).padStart(2, '0')}.
                     </span>
-                    <span>{bullet}</span>
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <p>{bullet.text}</p>
+                      {bullet.citations.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {bullet.citations.map((citation, cIdx) => (
+                            <button
+                              key={`${citation.link}-${cIdx}`}
+                              type="button"
+                              onClick={() => openCitationArticle(citation)}
+                              aria-label={copy.openCitationAria(
+                                citation.sourceName,
+                                citation.title
+                              )}
+                              title={citation.title}
+                              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors max-w-full"
+                            >
+                              <span className="truncate max-w-[180px]">
+                                {citation.sourceName}
+                              </span>
+                              <FontAwesomeIcon
+                                icon={faArrowUpRightFromSquare}
+                                className="text-[9px] text-zinc-400 shrink-0"
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ol>
@@ -295,10 +268,10 @@ export const CategoryTakeawayPanel: React.FC<CategoryTakeawayPanelProps> = ({
     );
   }
 
-  // State 4: Zero-state on-demand trigger per category
+  // State 4: Zero-state on-demand trigger
   return (
     <div
-      aria-label={`${copy.heading} — ${categoryName}`}
+      aria-label={`${heading} — ${categoryName}`}
       className={`${spacingClass} rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/50 ${
         compact ? 'px-4 py-3' : 'px-4 py-3.5 sm:px-5 sm:py-4'
       }`}
@@ -311,28 +284,26 @@ export const CategoryTakeawayPanel: React.FC<CategoryTakeawayPanelProps> = ({
                 compact ? 'text-sm sm:text-base' : 'text-base'
               }`}
             >
-              {copy.heading}
+              {heading}
             </h4>
-            {!compact && (
+            {!compact && !isDailyBrief && (
               <span className="text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
                 {categoryName}
               </span>
             )}
           </div>
           <p className="text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400 mt-0.5">
-            {isOnline ? copy.readyMeta : copy.offlineMeta}
+            {isOnline ? readyMeta : copy.offlineMeta}
           </p>
         </div>
 
         <button
           type="button"
           disabled={!isOnline}
-          onClick={() =>
-            void generateCategoryTakeaway(categoryId, categoryName, false)
-          }
+          onClick={() => void generateCategoryTakeaway(categoryId)}
           className="min-h-[44px] px-4 py-2 rounded-lg bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-950 text-xs sm:text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 self-start sm:self-auto disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          {copy.ctaLabel}
+          {ctaLabel}
         </button>
       </div>
     </div>

@@ -31,12 +31,14 @@ export const TIMEZONE_MAP: Record<TimezoneCode, TimezoneOption> = {
 
 export function formatToTimezone(
   dateInput: string | Date,
-  tzCode: TimezoneCode = 'WIB'
+  tzCode: TimezoneCode = 'WIB',
+  fallbackLabel = 'Date unavailable'
 ): string {
+  if (!dateInput) return fallbackLabel;
   const date = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
 
-  if (Number.isNaN(date.getTime())) {
-    return 'Invalid date';
+  if (Number.isNaN(date.getTime()) || date.getTime() <= 0) {
+    return fallbackLabel;
   }
 
   const config = TIMEZONE_MAP[tzCode] || TIMEZONE_MAP.WIB;
@@ -56,12 +58,19 @@ export function formatToTimezone(
 }
 
 export function formatAllTimezones(
-  dateInput: string | Date
-): Record<TimezoneCode, string> {
+  dateInput: string | Date,
+  fallbackLabel = 'Date unavailable'
+): Record<TimezoneCode, string> | null {
+  if (!dateInput) return null;
+  const date = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
+  if (Number.isNaN(date.getTime()) || date.getTime() <= 0) {
+    return null;
+  }
+
   return {
-    WIB: formatToTimezone(dateInput, 'WIB'),
-    ET: formatToTimezone(dateInput, 'ET'),
-    UK: formatToTimezone(dateInput, 'UK'),
-    UTC: formatToTimezone(dateInput, 'UTC'),
+    WIB: formatToTimezone(date, 'WIB', fallbackLabel),
+    ET: formatToTimezone(date, 'ET', fallbackLabel),
+    UK: formatToTimezone(date, 'UK', fallbackLabel),
+    UTC: formatToTimezone(date, 'UTC', fallbackLabel),
   };
 }

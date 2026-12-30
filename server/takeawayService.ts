@@ -1,20 +1,17 @@
-import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { GoogleGenAI, Type } from '@google/genai';
 import {
   CategoryTakeawayData,
   CompactArticleInput,
   compactArticlesForTakeaway,
   computeTakeawayFingerprint,
   TAKEAWAY_TTL_MS,
+  TakeawayBullet,
+  TakeawayCitation,
   TakeawayRegion,
 } from '../shared/takeaways';
 
-interface ServerTakeawayCacheEntry {
-  expiresAtMs: number;
-  data: Omit<CategoryTakeawayData, 'cached'>;
-}
+const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash-lite';
 
-const MAX_SERVER_CACHE_ENTRIES = 160;
-const serverTakeawayCache = new Map<string, ServerTakeawayCacheEntry>();
 const inFlightTakeaways = new Map<
   string,
   Promise<Omit<CategoryTakeawayData, 'cached'>>
@@ -32,11 +29,21 @@ function resolveApiKey(overrideKey?: string): string {
   return '';
 }
 
+export function resolveGeminiModel(overrideModel?: string): string {
+  const fromOverride = (overrideModel || '').trim();
+  if (fromOverride) return fromOverride;
+  if (typeof process !== 'undefined' && process.env?.GEMINI_MODEL) {
+    const envModel = process.env.GEMINI_MODEL.trim();
+    if (envModel) return envModel;
+  }
+  return DEFAULT_GEMINI_MODEL;
+}
+
 function getGeminiClient(overrideKey?: string): GoogleGenAI {
   const apiKey = resolveApiKey(overrideKey);
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
     const err = new Error(
-      'GEMINI_API_KEY is not configured. Add GEMINI_API_KEY in Settings > Secrets (or Cloudflare Pages Environment Variables).'
+      'GEMINI_API_KEY is not configured. Add GEMINI_API_KEY in your environment variables.'
     ) as Error & { statusCode?: number; errorCode?: string };
     err.statusCode = 503;
     err.errorCode = 'API_KEY_MISSING';
@@ -44,36 +51,16 @@ function getGeminiClient(overrideKey?: string): GoogleGenAI {
   }
 
   if (!cachedAiClient || cachedApiKeyUsed !== apiKey) {
-    cachedAiClient = new GoogleGenAI({
-      apiKey,
-      httpOptions: {
-        headers: {
-          'User-Agent': 'aistudio-build',
-        },
-      },
-    });
+    cachedAiClient = new GoogleGenAI({ apiKey });
     cachedApiKeyUsed = apiKey;
   }
 
   return cachedAiClient;
 }
 
-function pruneExpiredCache(nowMs: number): void {
-  for (const [key, entry] of serverTakeawayCache.entries()) {
-    if (entry.expiresAtMs <= nowMs) {
-      serverTakeawayCache.delete(key);
-    }
-  }
-
-  if (serverTakeawayCache.size > MAX_SERVER_CACHE_ENTRIES) {
-    const overflow = serverTakeawayCache.size - MAX_SERVER_CACHE_ENTRIES;
-    let removed = 0;
-    for (const key of serverTakeawayCache.keys()) {
-      if (removed >= overflow) break;
-      serverTakeawayCache.delete(key);
-      removed += 1;
-    }
-  }
+interface RawGeminiBullet {
+  text?: unknown;
+  sourceIndices?: unknown;
 }
 
 interface GeminiTakeawayJson {
@@ -83,43 +70,78 @@ interface GeminiTakeawayJson {
 
 function buildCompactPrompt(
   region: TakeawayRegion,
+  categoryId: string,
   categoryName: string,
   articles: CompactArticleInput[]
 ): string {
   const lines = articles.map((article, idx) => {
+    const deskPart =
+      categoryId === 'all' && article.categoryName
+        ? ` | ${article.categoryName}`
+        : '';
     const snippetPart = article.snippet ? ` — ${article.snippet}` : '';
-    return `${idx + 1}. [${article.sourceName}] ${article.title}${snippetPart}`;
+    return `[${idx + 1}] (${article.sourceName}${deskPart}) ${article.title}${snippetPart}`;
   });
 
   const langHint = region === 'ID' ? 'Indonesian' : 'English';
-  return `Category: ${categoryName} (${region}, ${langHint})\nLatest headlines:\n${lines.join('\n')}`;
+  const scopeLabel =
+    categoryId === 'all'
+      ? `Daily Brief across top desks (${region}, ${langHint})`
+      : `Category: ${categoryName} (${region}, ${langHint})`;
+
+  return `${scopeLabel}\nNumbered headlines:\n${lines.join('\n')}`;
 }
 
-function buildSystemInstruction(region: TakeawayRegion): string {
+function buildSystemInstruction(
+  region: TakeawayRegion,
+  categoryId: string
+): string {
+  const isDailyBrief = categoryId === 'all';
+
   if (region === 'ID') {
     return [
       'Anda adalah editor berita ringkas untuk pembaca sibuk.',
-      'Buat ringkasan kategori hanya berdasarkan judul dan cuplikan berita yang diberikan, dalam Bahasa Indonesia yang baku, padat, dan netral.',
+      isDailyBrief
+        ? 'Buat Ringkasan Utama lintas rubrik hanya berdasarkan daftar berita bernomor yang diberikan, dalam Bahasa Indonesia yang baku, padat, dan netral.'
+        : 'Buat ringkasan kategori hanya berdasarkan daftar berita bernomor yang diberikan, dalam Bahasa Indonesia yang baku, padat, dan netral.',
       'Output wajib berupa JSON sesuai skema:',
       '- headlineSummary: 1 kalimat pendek (maksimal 18 kata) yang merangkum benang merah berita.',
-      '- bullets: tepat 3 hingga 5 poin ringkas (masing-masing maksimal 26 kata) yang menangkap perkembangan paling penting.',
+      '- bullets: tepat 3 hingga 5 objek poin dengan field text (maksimal 26 kata) dan sourceIndices (array angka 1 sampai N yang merujuk pada nomor berita pendukung poin tersebut, minimal 1 dan maksimal 2 nomor).',
       'Jangan mengarang fakta di luar teks yang diberikan, dan hindari kalimat pembuka atau penutup.',
     ].join(' ');
   }
 
   return [
     'You are a concise news desk editor.',
-    'Synthesize the provided headlines and short snippets into an executive category briefing in crisp, neutral English.',
+    isDailyBrief
+      ? 'Synthesize the numbered cross-desk headlines into an executive Daily Brief in crisp, neutral English.'
+      : 'Synthesize the numbered category headlines into an executive briefing in crisp, neutral English.',
     'Return strict JSON matching the schema:',
     '- headlineSummary: 1 short sentence (max 18 words) capturing the overarching theme.',
-    '- bullets: 3 to 5 concise takeaway points (max 26 words each) highlighting the most important developments.',
+    '- bullets: 3 to 5 bullet objects, each with text (max 26 words) and sourceIndices (array of 1 to 2 integers from 1..N referencing the supporting numbered headlines).',
     'Only rely on the provided text. Do not invent facts or include filler commentary.',
   ].join(' ');
 }
 
-function normalizeGeminiPayload(rawText: string): {
+function toCitation(article: CompactArticleInput): TakeawayCitation | null {
+  if (!article.link) return null;
+  return {
+    title: article.title,
+    link: article.link,
+    sourceName: article.sourceName,
+    categoryName: article.categoryName || 'News',
+    pubDate: article.pubDate || '',
+    description: article.snippet || article.title,
+    ...(article.imageUrl ? { imageUrl: article.imageUrl } : {}),
+  };
+}
+
+function normalizeGeminiPayload(
+  rawText: string,
+  articles: CompactArticleInput[]
+): {
   headlineSummary: string;
-  bullets: string[];
+  bullets: TakeawayBullet[];
 } {
   const parsed = JSON.parse(rawText) as GeminiTakeawayJson;
   const headlineSummary =
@@ -127,13 +149,43 @@ function normalizeGeminiPayload(rawText: string): {
       ? parsed.headlineSummary.replace(/\s+/g, ' ').trim()
       : '';
 
-  const bullets = Array.isArray(parsed.bullets)
-    ? parsed.bullets
-        .filter((item): item is string => typeof item === 'string')
-        .map((item) => item.replace(/\s+/g, ' ').trim())
-        .filter((item) => item.length > 0)
-        .slice(0, 5)
-    : [];
+  const bullets: TakeawayBullet[] = [];
+  if (Array.isArray(parsed.bullets)) {
+    for (const rawItem of parsed.bullets.slice(0, 5)) {
+      if (typeof rawItem === 'string') {
+        const text = rawItem.replace(/\s+/g, ' ').trim();
+        if (text) bullets.push({ text, citations: [] });
+        continue;
+      }
+
+      if (rawItem && typeof rawItem === 'object') {
+        const obj = rawItem as RawGeminiBullet;
+        const text =
+          typeof obj.text === 'string'
+            ? obj.text.replace(/\s+/g, ' ').trim()
+            : '';
+        if (!text) continue;
+
+        const citations: TakeawayCitation[] = [];
+        const seenLinks = new Set<string>();
+        if (Array.isArray(obj.sourceIndices)) {
+          for (const rawIdx of obj.sourceIndices) {
+            const num = Number(rawIdx);
+            if (!Number.isInteger(num) || num < 1 || num > articles.length) {
+              continue;
+            }
+            const citation = toCitation(articles[num - 1]);
+            if (!citation || seenLinks.has(citation.link)) continue;
+            seenLinks.add(citation.link);
+            citations.push(citation);
+            if (citations.length >= 2) break;
+          }
+        }
+
+        bullets.push({ text, citations });
+      }
+    }
+  }
 
   if (!headlineSummary || bullets.length === 0) {
     throw new Error('Model returned an incomplete takeaway structure.');
@@ -183,7 +235,7 @@ function extractUpstreamError(error: unknown): {
     return {
       statusCode: 429,
       message:
-        'AI quota temporarily reached. Please wait a moment or check your billing-enabled API key in Settings > Secrets.',
+        'AI quota temporarily reached. Please wait a moment and try again.',
       errorCode: 'RESOURCE_EXHAUSTED',
       retryable: false,
     };
@@ -196,8 +248,7 @@ function extractUpstreamError(error: unknown): {
   ) {
     return {
       statusCode: 403,
-      message:
-        'Gemini API key was rejected. Please verify your key in Settings > Secrets.',
+      message: 'Gemini API key was rejected. Please verify your server key.',
       errorCode: 'API_KEY_INVALID',
       retryable: false,
     };
@@ -222,13 +273,15 @@ function extractUpstreamError(error: unknown): {
 
 async function generateWithRetry(
   region: TakeawayRegion,
+  categoryId: string,
   categoryName: string,
   articles: CompactArticleInput[],
-  apiKey?: string
-): Promise<{ headlineSummary: string; bullets: string[] }> {
-  const ai = getGeminiClient(apiKey);
-  const prompt = buildCompactPrompt(region, categoryName, articles);
-  const systemInstruction = buildSystemInstruction(region);
+  options?: { apiKey?: string; model?: string }
+): Promise<{ headlineSummary: string; bullets: TakeawayBullet[] }> {
+  const ai = getGeminiClient(options?.apiKey);
+  const model = resolveGeminiModel(options?.model);
+  const prompt = buildCompactPrompt(region, categoryId, categoryName, articles);
+  const systemInstruction = buildSystemInstruction(region, categoryId);
 
   const maxAttempts = 2;
   let lastError: unknown;
@@ -236,11 +289,10 @@ async function generateWithRetry(
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
       const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+        model,
         contents: prompt,
         config: {
           systemInstruction,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -248,13 +300,29 @@ async function generateWithRetry(
               headlineSummary: {
                 type: Type.STRING,
                 description:
-                  'One short sentence summarizing the key theme across the category.',
+                  'One short sentence summarizing the key theme across the provided headlines.',
               },
               bullets: {
                 type: Type.ARRAY,
-                items: { type: Type.STRING },
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    text: {
+                      type: Type.STRING,
+                      description:
+                        'Concise takeaway point (max 26 words) capturing a key development.',
+                    },
+                    sourceIndices: {
+                      type: Type.ARRAY,
+                      items: { type: Type.INTEGER },
+                      description:
+                        '1 to 2 1-based indices referencing the numbered source headlines that support this point.',
+                    },
+                  },
+                  required: ['text', 'sourceIndices'],
+                },
                 description:
-                  '3 to 5 concise bullet points summarizing the latest developments.',
+                  '3 to 5 concise bullet points with supporting source indices.',
               },
             },
             required: ['headlineSummary', 'bullets'],
@@ -267,7 +335,7 @@ async function generateWithRetry(
         throw new Error('Gemini returned an empty response.');
       }
 
-      return normalizeGeminiPayload(rawText);
+      return normalizeGeminiPayload(rawText, articles);
     } catch (error) {
       lastError = error;
       const mapped = extractUpstreamError(error);
@@ -287,7 +355,7 @@ async function generateWithRetry(
   throw lastError;
 }
 
-export async function getOrGenerateCategoryTakeaway(input: {
+export async function generateCategoryTakeawayFromArticles(input: {
   region: TakeawayRegion;
   categoryId: string;
   categoryName: string;
@@ -296,16 +364,20 @@ export async function getOrGenerateCategoryTakeaway(input: {
     sourceName?: string;
     description?: string;
     snippet?: string;
+    link?: string;
+    categoryName?: string;
+    pubDate?: string;
+    imageUrl?: string;
   }>;
-  forceRefresh?: boolean;
   apiKey?: string;
+  model?: string;
 }): Promise<CategoryTakeawayData> {
   const compactArticles = compactArticlesForTakeaway(input.articles);
   if (compactArticles.length === 0) {
     const err = new Error(
-      'At least one article headline is required to generate a takeaway.'
+      'No articles are currently available to summarize for this section.'
     ) as Error & { statusCode?: number; errorCode?: string };
-    err.statusCode = 400;
+    err.statusCode = 404;
     err.errorCode = 'EMPTY_ARTICLES';
     throw err;
   }
@@ -316,19 +388,9 @@ export async function getOrGenerateCategoryTakeaway(input: {
     compactArticles
   );
   const cacheKey = `${input.region}:${input.categoryId}:${fingerprint}`;
-  const nowMs = Date.now();
+  const inFlightKey = `${input.region}:${input.categoryId}`;
 
-  if (!input.forceRefresh) {
-    const cached = serverTakeawayCache.get(cacheKey);
-    if (cached && cached.expiresAtMs > nowMs) {
-      return {
-        ...cached.data,
-        cached: true,
-      };
-    }
-  }
-
-  const pending = inFlightTakeaways.get(cacheKey);
+  const pending = inFlightTakeaways.get(inFlightKey);
   if (pending) {
     const resolved = await pending;
     return {
@@ -340,14 +402,15 @@ export async function getOrGenerateCategoryTakeaway(input: {
   const work = (async (): Promise<Omit<CategoryTakeawayData, 'cached'>> => {
     const result = await generateWithRetry(
       input.region,
+      input.categoryId,
       input.categoryName,
       compactArticles,
-      input.apiKey
+      { apiKey: input.apiKey, model: input.model }
     );
 
     const generatedMs = Date.now();
     const expiresAtMs = generatedMs + TAKEAWAY_TTL_MS;
-    const entry: Omit<CategoryTakeawayData, 'cached'> = {
+    return {
       cacheKey,
       fingerprint,
       region: input.region,
@@ -359,13 +422,9 @@ export async function getOrGenerateCategoryTakeaway(input: {
       generatedAt: new Date(generatedMs).toISOString(),
       expiresAt: new Date(expiresAtMs).toISOString(),
     };
-
-    pruneExpiredCache(generatedMs);
-    serverTakeawayCache.set(cacheKey, { expiresAtMs, data: entry });
-    return entry;
   })();
 
-  inFlightTakeaways.set(cacheKey, work);
+  inFlightTakeaways.set(inFlightKey, work);
   try {
     const generated = await work;
     return {
@@ -373,6 +432,6 @@ export async function getOrGenerateCategoryTakeaway(input: {
       cached: false,
     };
   } finally {
-    inFlightTakeaways.delete(cacheKey);
+    inFlightTakeaways.delete(inFlightKey);
   }
 }

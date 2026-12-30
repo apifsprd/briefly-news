@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
+  faBookmark,
   faMoon,
   faNewspaper,
   faRotateRight,
@@ -14,6 +15,7 @@ import { PWAInstallButton } from './PWAInstallButton';
 
 export const Header: React.FC = () => {
   const {
+    messages,
     searchQuery,
     setSearchQuery,
     theme,
@@ -22,12 +24,14 @@ export const Header: React.FC = () => {
     isRefreshing,
     setActiveCategory,
     openShareSite,
+    openLibrary,
+    bookmarks,
   } = useNews();
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   return (
     <header className="sticky top-0 z-30 border-b border-zinc-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4 sm:gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3 sm:gap-8">
         {/* Zone 1: Single-element brand wordmark */}
         <button
           type="button"
@@ -36,9 +40,12 @@ export const Header: React.FC = () => {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           className="inline-flex items-center gap-2.5 text-zinc-900 dark:text-zinc-50 whitespace-nowrap shrink-0 min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100 rounded-lg"
-          aria-label="Briefly home"
+          aria-label={messages.header.homeAria}
         >
-          <FontAwesomeIcon icon={faNewspaper} className="text-base sm:text-lg" />
+          <FontAwesomeIcon
+            icon={faNewspaper}
+            className="text-base sm:text-lg"
+          />
           <span className="font-serif text-xl sm:text-2xl font-bold tracking-tight">
             Briefly
           </span>
@@ -54,15 +61,15 @@ export const Header: React.FC = () => {
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search headlines..."
-            aria-label="Search headlines"
+            placeholder={messages.header.searchPlaceholder}
+            aria-label={messages.header.searchAria}
             className="w-full h-10 pl-9 pr-9 text-sm bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 border border-zinc-200 dark:border-zinc-800 rounded-lg focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100 transition-colors"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              aria-label="Clear search"
+              aria-label={messages.header.clearSearch}
               className="absolute right-2 p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
             >
               <FontAwesomeIcon icon={faXmark} className="text-xs" />
@@ -70,12 +77,16 @@ export const Header: React.FC = () => {
           )}
         </div>
 
-        {/* Zone 3: Utility controls (mobile search trigger, install, refresh, share, theme toggle) */}
+        {/* Zone 3: Utility controls */}
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setMobileSearchOpen((prev) => !prev)}
-            aria-label={mobileSearchOpen ? 'Close search' : 'Search headlines'}
+            aria-label={
+              mobileSearchOpen
+                ? messages.header.closeSearch
+                : messages.header.openSearch
+            }
             aria-expanded={mobileSearchOpen}
             className="md:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors"
           >
@@ -87,26 +98,45 @@ export const Header: React.FC = () => {
 
           <PWAInstallButton />
 
+          {/* Unified Library Drawer Trigger (Saved, Muted, Pinned, Read History) */}
+          <button
+            type="button"
+            onClick={() => openLibrary('saved')}
+            aria-label={messages.header.libraryAria}
+            title={messages.header.libraryAria}
+            className="relative min-h-[44px] min-w-[44px] sm:px-3 inline-flex items-center justify-center gap-1.5 rounded-lg text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 transition-colors text-xs font-medium whitespace-nowrap shrink-0"
+          >
+            <FontAwesomeIcon icon={faBookmark} className="text-xs" />
+            <span className="hidden sm:inline">
+              {messages.header.libraryLabel}
+            </span>
+            {bookmarks.length > 0 && (
+              <span className="font-mono text-[10px] leading-none px-1.5 py-0.5 rounded-full bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950">
+                {bookmarks.length}
+              </span>
+            )}
+          </button>
+
           <button
             type="button"
             onClick={() => void refreshCurrentView()}
             disabled={isRefreshing}
-            aria-label="Refresh headlines"
-            title="Refresh headlines"
-            className="min-h-[44px] min-w-[44px] sm:px-3.5 inline-flex items-center justify-center gap-2 rounded-lg text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-900 border border-transparent hover:border-zinc-200 dark:hover:border-zinc-800 transition-colors text-xs font-medium whitespace-nowrap shrink-0 disabled:opacity-50"
+            aria-label={messages.header.refreshAria}
+            title={messages.header.refreshAria}
+            className="min-h-[44px] min-w-[44px] sm:px-3 inline-flex items-center justify-center gap-2 rounded-lg text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-900 border border-transparent hover:border-zinc-200 dark:hover:border-zinc-800 transition-colors text-xs font-medium whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <FontAwesomeIcon
               icon={faRotateRight}
               className={`text-sm ${isRefreshing ? 'animate-spin' : ''}`}
             />
-            <span className="hidden sm:inline">Refresh</span>
+            <span className="hidden lg:inline">{messages.common.refresh}</span>
           </button>
 
           <button
             type="button"
             onClick={openShareSite}
-            aria-label="Share Briefly"
-            title="Share Briefly"
+            aria-label={messages.header.shareSiteAria}
+            title={messages.header.shareSiteAria}
             className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 transition-colors"
           >
             <FontAwesomeIcon icon={faShareNodes} className="text-sm" />
@@ -116,10 +146,14 @@ export const Header: React.FC = () => {
             type="button"
             onClick={toggleTheme}
             aria-label={
-              theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+              theme === 'dark'
+                ? messages.header.switchToLight
+                : messages.header.switchToDark
             }
             title={
-              theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+              theme === 'dark'
+                ? messages.header.switchToLight
+                : messages.header.switchToDark
             }
             className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 transition-colors"
           >
@@ -143,16 +177,16 @@ export const Header: React.FC = () => {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search headlines..."
+              placeholder={messages.header.searchPlaceholder}
               autoFocus
-              aria-label="Search headlines"
+              aria-label={messages.header.searchAria}
               className="w-full h-11 pl-9 pr-9 text-sm bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 border border-zinc-200 dark:border-zinc-800 rounded-lg focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                aria-label="Clear search"
+                aria-label={messages.header.clearSearch}
                 className="absolute right-1.5 min-h-[40px] min-w-[40px] flex items-center justify-center text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
               >
                 <FontAwesomeIcon icon={faXmark} className="text-xs" />

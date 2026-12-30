@@ -1,6 +1,6 @@
 import { ArticleItem } from '../types/rss';
 
-export const DEFAULT_OG_IMAGE_PATH = '/assets/aistudio/Briefly_5e3741af.png';
+export const DEFAULT_OG_IMAGE_PATH = '/og-default.png';
 export const DEFAULT_SITE_TITLE = 'Briefly — Official RSS News';
 export const DEFAULT_SITE_DESCRIPTION =
   'Briefly delivers news through ethical extraction, sourcing exclusively from official RSS feeds to ensure credibility.';

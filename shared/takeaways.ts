@@ -1,7 +1,8 @@
 export type TakeawayRegion = 'ID' | 'GLOBAL';
 
 export const TAKEAWAY_TTL_MS = 30 * 60 * 1000; // 30 minutes
-export const TAKEAWAY_MAX_ARTICLES = 12;
+export const TAKEAWAY_TTL_SECONDS = 30 * 60; // 1800s
+export const TAKEAWAY_MAX_ARTICLES = 15;
 export const TAKEAWAY_MAX_TITLE_CHARS = 140;
 export const TAKEAWAY_MAX_SOURCE_CHARS = 50;
 export const TAKEAWAY_MAX_SNIPPET_CHARS = 180;
@@ -10,6 +11,25 @@ export interface CompactArticleInput {
   title: string;
   sourceName: string;
   snippet: string;
+  link?: string;
+  categoryName?: string;
+  pubDate?: string;
+  imageUrl?: string;
+}
+
+export interface TakeawayCitation {
+  title: string;
+  link: string;
+  sourceName: string;
+  categoryName: string;
+  pubDate: string;
+  description: string;
+  imageUrl?: string;
+}
+
+export interface TakeawayBullet {
+  text: string;
+  citations: TakeawayCitation[];
 }
 
 export interface CategoryTakeawayData {
@@ -19,7 +39,7 @@ export interface CategoryTakeawayData {
   categoryId: string;
   categoryName: string;
   headlineSummary: string;
-  bullets: string[];
+  bullets: TakeawayBullet[];
   articleCount: number;
   generatedAt: string;
   expiresAt: string;
@@ -29,9 +49,6 @@ export interface CategoryTakeawayData {
 export interface TakeawayApiRequest {
   region: TakeawayRegion;
   categoryId: string;
-  categoryName: string;
-  articles: CompactArticleInput[];
-  forceRefresh?: boolean;
 }
 
 export interface TakeawayApiResponse {
@@ -60,13 +77,18 @@ export function compactArticlesForTakeaway(
     sourceName?: string;
     description?: string;
     snippet?: string;
-  }>
+    link?: string;
+    categoryName?: string;
+    pubDate?: string;
+    imageUrl?: string;
+  }>,
+  maxArticles = TAKEAWAY_MAX_ARTICLES
 ): CompactArticleInput[] {
   const compacted: CompactArticleInput[] = [];
   const seenTitles = new Set<string>();
 
   for (const item of items) {
-    if (compacted.length >= TAKEAWAY_MAX_ARTICLES) break;
+    if (compacted.length >= maxArticles) break;
     const title = sanitizeCompactText(
       String(item.title || ''),
       TAKEAWAY_MAX_TITLE_CHARS
@@ -89,7 +111,19 @@ export function compactArticlesForTakeaway(
       TAKEAWAY_MAX_SNIPPET_CHARS
     );
 
-    compacted.push({ title, sourceName, snippet });
+    compacted.push({
+      title,
+      sourceName,
+      snippet,
+      ...(typeof item.link === 'string' && item.link ? { link: item.link } : {}),
+      ...(typeof item.categoryName === 'string' && item.categoryName
+        ? { categoryName: item.categoryName }
+        : {}),
+      ...(typeof item.pubDate === 'string' ? { pubDate: item.pubDate } : {}),
+      ...(typeof item.imageUrl === 'string' && item.imageUrl
+        ? { imageUrl: item.imageUrl }
+        : {}),
+    });
   }
 
   return compacted;

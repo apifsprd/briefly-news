@@ -11,6 +11,7 @@ import { CategoryFilter } from './components/CategoryFilter';
 import { NewsGrid } from './components/NewsGrid';
 import { ReaderModal } from './components/ReaderModal';
 import { ShareModal } from './components/ShareModal';
+import { LibraryDrawer } from './components/LibraryDrawer';
 import { Footer } from './components/Footer';
 import { OfflineIndicator } from './components/OfflineIndicator';
 
@@ -30,6 +31,7 @@ const BrieflyLayout: React.FC = () => {
       <NewsGrid />
       <Footer />
       <OfflineIndicator />
+      <LibraryDrawer />
       <ReaderModal
         article={selectedArticle}
         onClose={() => setSelectedArticle(null)}

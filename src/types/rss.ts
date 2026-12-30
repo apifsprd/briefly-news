@@ -31,6 +31,7 @@ export type RSSDirectory = RSSDirectorySchema;
 export interface RSSSource {
   id: string;
   name: string;
+  brandKey?: string;
   categoryId: string;
   categoryName: string;
   url: string;
@@ -58,6 +59,19 @@ export interface FeedApiResponse {
   items?: ArticleItem[];
 }
 
+export interface CategoryApiResponse {
+  status: 'ok' | 'error';
+  message?: string;
+  region?: RegionCode;
+  categoryId?: string;
+  chunk?: number;
+  totalChunks?: number;
+  totalSources?: number;
+  articles?: ArticleItem[];
+  failedSources?: string[];
+  cachedAt?: string;
+}
+
 export type ThemeMode = 'light' | 'dark';
 
 export type ShareTarget =
@@ -65,8 +79,11 @@ export type ShareTarget =
   | { type: 'article'; article: ArticleItem }
   | null;
 
+export type LibraryTab = 'saved' | 'muted' | 'pinned';
+
 export type {
   CategoryTakeawayData,
   TakeawayApiResponse,
+  TakeawayBullet,
+  TakeawayCitation,
 } from '../../shared/takeaways';
-

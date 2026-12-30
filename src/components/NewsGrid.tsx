@@ -5,6 +5,8 @@ import {
   faArrowDown,
   faArrowRight,
   faArrowUpRightFromSquare,
+  faBookmark,
+  faEyeSlash,
   faNewspaper,
   faRotateRight,
   faShareNodes,
@@ -24,12 +26,17 @@ const GRID_PAGE_SIZE = 24;
 export const NewsGrid: React.FC = () => {
   const {
     region,
+    messages,
     timezone,
     categories,
     activeCategory,
     activeSource,
     searchQuery,
+    searchAllCached,
+    setSearchAllCached,
+    cachedCategoryCountForSearch,
     filteredArticles,
+    hiddenMutedCount,
     availableSourcesInView,
     loading,
     isRefreshing,
@@ -37,9 +44,14 @@ export const NewsGrid: React.FC = () => {
     setActiveCategory,
     setSelectedArticle,
     openShareArticle,
+    openLibrary,
     setSearchQuery,
     setActiveSource,
     refreshCurrentView,
+    isBookmarked,
+    toggleBookmark,
+    isArticleRead,
+    markArticleRead,
   } = useNews();
 
   const [pullDistance, setPullDistance] = useState(0);
@@ -48,17 +60,16 @@ export const NewsGrid: React.FC = () => {
 
   useEffect(() => {
     setVisibleCount(GRID_PAGE_SIZE);
-  }, [region, activeCategory, activeSource, searchQuery]);
+  }, [region, activeCategory, activeSource, searchQuery, searchAllCached]);
 
   const startYRef = useRef<number | null>(null);
   const startXRef = useRef<number | null>(null);
   const isTrackingRef = useRef(false);
   const pullDistanceRef = useRef(0);
 
+  const hasSearchQuery = searchQuery.trim() !== '';
   const isFrontPageMode =
-    activeCategory === 'all' &&
-    activeSource === 'all' &&
-    searchQuery.trim() === '';
+    activeCategory === 'all' && activeSource === 'all' && !hasSearchQuery;
 
   const latestTenArticles = useMemo(() => {
     if (!isFrontPageMode) {
@@ -69,7 +80,7 @@ export const NewsGrid: React.FC = () => {
     const pickedKeys = new Set<string>();
     const picked = [];
 
-    // 1. Pick the newest story from each category for cross-desk diversity
+    // 1. Pick the newest story from each category (pinned categories first) for cross-desk diversity
     for (const category of categories) {
       if (picked.length >= TOP_LATEST_LIMIT) break;
       const newestInCategory = filteredArticles.find((item) => {
@@ -85,7 +96,7 @@ export const NewsGrid: React.FC = () => {
       }
     }
 
-    // 2. Fill up to TOP_LATEST_LIMIT (10) with the remaining newest stories overall
+    // 2. Fill up to TOP_LATEST_LIMIT (10) with remaining newest stories
     if (picked.length < TOP_LATEST_LIMIT) {
       for (const item of filteredArticles) {
         if (picked.length >= TOP_LATEST_LIMIT) break;
@@ -112,12 +123,13 @@ export const NewsGrid: React.FC = () => {
       .filter((section) => section.articles.length > 0);
   }, [categories, filteredArticles, isFrontPageMode]);
 
-  const activeCategoryLabel =
-    activeCategory === 'all'
-      ? searchQuery.trim() || activeSource !== 'all'
-        ? 'Filtered Headlines'
-        : 'Latest Headlines'
-      : categories.find((c) => c.id === activeCategory)?.name || 'News';
+  const activeCategoryLabel = hasSearchQuery
+    ? messages.grid.searchResultsTitle
+    : activeCategory === 'all'
+    ? activeSource !== 'all'
+      ? messages.grid.filteredHeadlines
+      : messages.grid.latestHeadlines
+    : categories.find((c) => c.id === activeCategory)?.name || 'News';
 
   const canStartPull = useCallback(
     (target: EventTarget | null) => {
@@ -242,11 +254,12 @@ export const NewsGrid: React.FC = () => {
 
   const isArmed = pullDistance >= PULL_THRESHOLD;
   const showPullBanner = isPulling && pullDistance > 6;
-  const contentTranslateY = isPulling
-    ? pullDistance
-    : isRefreshing
-    ? 44
-    : 0;
+  const contentTranslateY = isPulling ? pullDistance : isRefreshing ? 44 : 0;
+
+  const leadHero = latestTenArticles[0];
+  const leadHeroSaved = leadHero ? isBookmarked(leadHero) : false;
+  const leadHeroRead = leadHero ? isArticleRead(leadHero) : false;
+  const regionLabel = region === 'ID' ? 'Indonesia' : 'Global';
 
   return (
     <main
@@ -270,9 +283,7 @@ export const NewsGrid: React.FC = () => {
               opacity: isRefreshing
                 ? 1
                 : Math.min(1, pullDistance / PULL_THRESHOLD),
-              y: isRefreshing
-                ? 0
-                : Math.max(-16, pullDistance * 0.45 - 24),
+              y: isRefreshing ? 0 : Math.max(-16, pullDistance * 0.45 - 24),
             }}
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.16 }}
@@ -286,7 +297,7 @@ export const NewsGrid: React.FC = () => {
                     icon={faRotateRight}
                     className="text-xs animate-spin text-zinc-900 dark:text-zinc-100"
                   />
-                  <span>Refreshing headlines...</span>
+                  <span>{messages.grid.refreshingHeadlines}</span>
                 </>
               ) : (
                 <>
@@ -299,7 +310,9 @@ export const NewsGrid: React.FC = () => {
                     }`}
                   />
                   <span>
-                    {isArmed ? 'Release to refresh' : 'Pull down to refresh'}
+                    {isArmed
+                      ? messages.grid.releaseToRefresh
+                      : messages.grid.pullToRefresh}
                   </span>
                 </>
               )}
@@ -329,24 +342,68 @@ export const NewsGrid: React.FC = () => {
           </h1>
           <p className="text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
             {loading
-              ? 'Loading feeds...'
+              ? messages.grid.loadingFeeds
               : isFrontPageMode
-              ? `Latest from ${latestTenArticles.length} ${
-                  latestTenArticles.length === 1 ? 'category' : 'categories'
-                } · ${categorySections.length} desks`
-              : `${filteredArticles.length} ${
-                  filteredArticles.length === 1 ? 'article' : 'articles'
-                } · ${availableSourcesInView.length} ${
-                  availableSourcesInView.length === 1 ? 'source' : 'sources'
-                }`}
+              ? messages.grid.frontPageSummary(
+                  latestTenArticles.length,
+                  categorySections.length
+                )
+              : messages.grid.filteredSummary(
+                  filteredArticles.length,
+                  availableSourcesInView.length
+                )}
           </p>
         </div>
+
+        {/* Cross-category cached search scope banner */}
+        {hasSearchQuery && !loading && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 px-4 py-2.5 text-xs text-zinc-600 dark:text-zinc-400">
+            <span className="font-mono">
+              {searchAllCached
+                ? messages.grid.searchScopeBanner(
+                    filteredArticles.length,
+                    Math.max(1, cachedCategoryCountForSearch),
+                    regionLabel
+                  )
+                : messages.grid.filteredSummary(
+                    filteredArticles.length,
+                    availableSourcesInView.length
+                  )}
+            </span>
+            <button
+              type="button"
+              onClick={() => setSearchAllCached(!searchAllCached)}
+              className="font-medium text-zinc-900 dark:text-zinc-100 underline underline-offset-4 hover:opacity-80"
+            >
+              {searchAllCached
+                ? messages.grid.searchActiveOnlyToggle
+                : messages.grid.searchAllCachedToggle}
+            </button>
+          </div>
+        )}
+
+        {/* Muted publisher hidden notice */}
+        {hiddenMutedCount > 0 && !loading && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/70 dark:bg-zinc-900/50 px-4 py-2 text-xs text-zinc-500 dark:text-zinc-400">
+            <span className="inline-flex items-center gap-2">
+              <FontAwesomeIcon icon={faEyeSlash} className="text-[11px]" />
+              <span>{messages.grid.mutedHiddenBanner(hiddenMutedCount)}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => openLibrary('muted')}
+              className="font-medium text-zinc-900 dark:text-zinc-100 underline underline-offset-4 hover:opacity-80"
+            >
+              {messages.grid.manageMutedBtn}
+            </button>
+          </div>
+        )}
 
         {/* Loading Skeleton State */}
         {loading ? (
           <div
             aria-busy="true"
-            aria-label="Loading news headlines"
+            aria-label={messages.grid.loadingAria}
             className="space-y-6"
           >
             {isFrontPageMode && (
@@ -379,27 +436,29 @@ export const NewsGrid: React.FC = () => {
             </div>
           </div>
         ) : filteredArticles.length === 0 ? (
-          /* Empty Search / Filter State */
+          /* Empty Search / Filter / Muted State */
           <div className="py-16 px-4 text-center max-w-md mx-auto">
             <div className="w-12 h-12 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 flex items-center justify-center mx-auto mb-4 text-zinc-400 dark:text-zinc-500">
               <FontAwesomeIcon icon={faNewspaper} className="text-lg" />
             </div>
             <h2 className="font-serif text-xl font-semibold text-zinc-900 dark:text-zinc-50 mb-2">
-              No matching headlines
+              {messages.grid.emptyTitle}
             </h2>
             <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-6 leading-relaxed">
-              {searchQuery
-                ? `No articles matched "${searchQuery}" in this view.`
-                : 'No articles are currently available from the selected source.'}
+              {hasSearchQuery
+                ? messages.grid.emptySearch(searchQuery)
+                : hiddenMutedCount > 0
+                ? messages.grid.emptyMuted
+                : messages.grid.emptySource}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              {searchQuery && (
+              {hasSearchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   className="min-h-[44px] px-4 py-2 rounded-lg bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-950 text-sm font-medium hover:opacity-90 transition-opacity"
                 >
-                  Clear search
+                  {messages.grid.clearSearch}
                 </button>
               )}
               {activeSource !== 'all' && (
@@ -408,86 +467,145 @@ export const NewsGrid: React.FC = () => {
                   onClick={() => setActiveSource('all')}
                   className="min-h-[44px] px-4 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors"
                 >
-                  Show all sources
+                  {messages.grid.showAllSources}
                 </button>
               )}
-              {!searchQuery && activeSource === 'all' && (
+              {hiddenMutedCount > 0 && (
                 <button
                   type="button"
-                  onClick={() => void refreshCurrentView()}
-                  className="min-h-[44px] px-4 py-2 rounded-lg bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-950 text-sm font-medium hover:opacity-90 transition-opacity"
+                  onClick={() => openLibrary('muted')}
+                  className="min-h-[44px] px-4 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors"
                 >
-                  Retry loading
+                  {messages.grid.manageMutedBtn}
                 </button>
               )}
+              {!hasSearchQuery &&
+                activeSource === 'all' &&
+                hiddenMutedCount === 0 && (
+                  <button
+                    type="button"
+                    onClick={() => void refreshCurrentView()}
+                    className="min-h-[44px] px-4 py-2 rounded-lg bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-950 text-sm font-medium hover:opacity-90 transition-opacity"
+                  >
+                    {messages.grid.retryLoading}
+                  </button>
+                )}
             </div>
           </div>
         ) : isFrontPageMode ? (
-          /* Front Page Mode: Top 10 Latest + 5 Latest Per Category Below */
+          /* Front Page Mode: Single Daily Brief at Top + Top 10 Latest + Clean Per-Category Sections */
           <div className="space-y-12">
+            {/* Single Daily Brief panel for the entire Front Page */}
+            <CategoryTakeawayPanel
+              categoryId="all"
+              categoryName={messages.takeaway.dailyBriefHeading}
+            />
+
             {/* Top Section: 10 Latest Headlines (1 Lead Story + 9 Grid Cards) */}
-            <section aria-label="Latest headlines" className="space-y-5">
-              {latestTenArticles[0] && (
+            <section
+              aria-label={messages.grid.latestHeadlines}
+              className="space-y-5"
+            >
+              {leadHero && (
                 <motion.article
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                   whileTap={{ scale: 0.995 }}
-                  onClick={() => setSelectedArticle(latestTenArticles[0])}
+                  onClick={() => setSelectedArticle(leadHero)}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      setSelectedArticle(latestTenArticles[0]);
+                      setSelectedArticle(leadHero);
                     }
                   }}
-                  aria-label={`Read brief: ${latestTenArticles[0].title}`}
-                  className="group bg-zinc-50/80 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 rounded-xl p-5 sm:p-7 transition-colors cursor-pointer"
+                  aria-label={`${messages.common.readBrief}: ${leadHero.title}`}
+                  className={`group bg-zinc-50/80 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 rounded-xl p-5 sm:p-7 transition-all cursor-pointer ${
+                    leadHeroRead ? 'opacity-75 hover:opacity-100' : ''
+                  }`}
                 >
                   <div className="flex flex-col md:flex-row items-stretch gap-5 sm:gap-6">
                     <div className="flex-1 min-w-0 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 mb-3 flex-wrap">
                           <span className="font-semibold text-zinc-900 dark:text-zinc-100">
-                            {latestTenArticles[0].sourceName}
+                            {leadHero.sourceName}
                           </span>
                           <span aria-hidden="true">·</span>
-                          <span>{latestTenArticles[0].categoryName}</span>
+                          <span>{leadHero.categoryName}</span>
                           <span aria-hidden="true">·</span>
                           <time
-                            dateTime={latestTenArticles[0].pubDate}
+                            dateTime={leadHero.pubDate || undefined}
                             className="font-mono tabular-nums"
                           >
                             {formatToTimezone(
-                              latestTenArticles[0].pubDate,
-                              timezone
+                              leadHero.pubDate,
+                              timezone,
+                              messages.common.dateUnavailable
                             )}
                           </time>
+                          {leadHeroRead && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                                {messages.grid.readBadge}
+                              </span>
+                            </>
+                          )}
                         </div>
 
                         <h2 className="font-serif text-xl sm:text-2xl lg:text-3xl font-semibold leading-snug text-zinc-900 dark:text-zinc-50 [text-wrap:balance] group-hover:underline decoration-zinc-400 dark:decoration-zinc-600 underline-offset-4 mb-3">
-                          {latestTenArticles[0].title}
+                          {leadHero.title}
                         </h2>
 
                         <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed mb-5">
-                          {latestTenArticles[0].description}
+                          {leadHero.description}
                         </p>
                       </div>
 
                       <div className="flex items-center justify-between pt-4 border-t border-zinc-200/70 dark:border-zinc-800/80">
                         <span className="text-xs font-medium text-zinc-800 dark:text-zinc-200 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors">
-                          Read brief
+                          {messages.common.readBrief}
                         </span>
-                        <div className="flex items-center gap-1 -mr-2">
+                        <div className="flex items-center gap-0.5 -mr-2">
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              openShareArticle(latestTenArticles[0]);
+                              toggleBookmark(leadHero);
                             }}
-                            aria-label={`Share article: ${latestTenArticles[0].title}`}
-                            title="Share article"
+                            aria-pressed={leadHeroSaved}
+                            aria-label={
+                              leadHeroSaved
+                                ? messages.common.removeBookmark
+                                : messages.common.bookmark
+                            }
+                            title={
+                              leadHeroSaved
+                                ? messages.common.bookmarked
+                                : messages.common.bookmark
+                            }
+                            className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg transition-colors ${
+                              leadHeroSaved
+                                ? 'text-zinc-950 dark:text-white bg-zinc-200/80 dark:bg-zinc-800'
+                                : 'text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800'
+                            }`}
+                          >
+                            <FontAwesomeIcon
+                              icon={faBookmark}
+                              className="text-xs"
+                            />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openShareArticle(leadHero);
+                            }}
+                            aria-label={`${messages.common.share}: ${leadHero.title}`}
+                            title={messages.common.share}
                             className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors"
                           >
                             <FontAwesomeIcon
@@ -496,12 +614,15 @@ export const NewsGrid: React.FC = () => {
                             />
                           </button>
                           <a
-                            href={latestTenArticles[0].link}
+                            href={leadHero.link}
                             target="_blank"
                             rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            aria-label={`Open original article: ${latestTenArticles[0].title}`}
-                            title="Open original article"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              markArticleRead(leadHero);
+                            }}
+                            aria-label={`${messages.common.openOriginal}: ${leadHero.title}`}
+                            title={messages.common.openOriginal}
                             className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors"
                           >
                             <FontAwesomeIcon
@@ -514,8 +635,8 @@ export const NewsGrid: React.FC = () => {
                     </div>
 
                     <ArticleImage
-                      src={latestTenArticles[0].imageUrl}
-                      alt={latestTenArticles[0].title}
+                      src={leadHero.imageUrl}
+                      alt={leadHero.title}
                       className="w-full md:w-[38%] lg:w-[40%] aspect-[16/10] md:aspect-auto md:h-full md:min-h-[220px] rounded-lg shrink-0"
                     />
                   </div>
@@ -537,166 +658,211 @@ export const NewsGrid: React.FC = () => {
               )}
             </section>
 
-            {/* Editorial Divider Between Top Latest and Per-Category Sections */}
+            {/* Editorial Divider Between Top Latest and Per-Category Sections (No 13 repeated AI banners!) */}
             {categorySections.length > 0 && (
               <div className="pt-8 border-t border-zinc-300 dark:border-zinc-700 space-y-10">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-                    By Category
+                    {messages.grid.byCategory}
                   </h2>
                   <p className="text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
-                    5 latest stories per desk
+                    {messages.grid.fiveLatestPerDesk}
                   </p>
                 </div>
 
                 <div className="space-y-10">
-                  {categorySections.map(({ category, articles: catArticles }) => {
-                    const [leadArticle, ...restArticles] = catArticles;
-                    return (
-                      <section
-                        key={category.id}
-                        aria-label={`${category.name} latest news`}
-                        className="space-y-4"
-                      >
-                        <div className="flex items-center justify-between gap-4 pb-3 border-b border-zinc-200 dark:border-zinc-800">
-                          <div className="flex items-baseline gap-3">
-                            <h3 className="font-serif text-xl sm:text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-                              {category.name}
-                            </h3>
-                            <span className="text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
-                              {catArticles.length} latest
-                            </span>
+                  {categorySections.map(
+                    ({ category, articles: catArticles }) => {
+                      const [leadArticle, ...restArticles] = catArticles;
+                      return (
+                        <section
+                          key={category.id}
+                          aria-label={category.name}
+                          className="space-y-4"
+                        >
+                          <div className="flex items-center justify-between gap-4 pb-3 border-b border-zinc-200 dark:border-zinc-800">
+                            <div className="flex items-baseline gap-3">
+                              <h3 className="font-serif text-xl sm:text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
+                                {category.name}
+                              </h3>
+                              <span className="text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
+                                {messages.grid.latestCountBadge(
+                                  catArticles.length
+                                )}
+                              </span>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => setActiveCategory(category.id)}
+                              className="min-h-[44px] px-3 -mr-3 inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
+                            >
+                              <span>{messages.grid.viewAll}</span>
+                              <FontAwesomeIcon
+                                icon={faArrowRight}
+                                className="text-xs"
+                              />
+                            </button>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => setActiveCategory(category.id)}
-                            className="min-h-[44px] px-3 -mr-3 inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
-                          >
-                            <span>View all</span>
-                            <FontAwesomeIcon
-                              icon={faArrowRight}
-                              className="text-xs"
-                            />
-                          </button>
-                        </div>
+                          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+                            {leadArticle && (
+                              <div className="lg:col-span-5">
+                                <NewsCard
+                                  article={leadArticle}
+                                  index={0}
+                                  onSelect={setSelectedArticle}
+                                  onShare={openShareArticle}
+                                  className="h-full"
+                                />
+                              </div>
+                            )}
 
-                        <CategoryTakeawayPanel
-                          categoryId={category.id}
-                          categoryName={category.name}
-                          compact
-                        />
-
-                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
-                          {leadArticle && (
-                            <div className="lg:col-span-5">
-                              <NewsCard
-                                article={leadArticle}
-                                index={0}
-                                onSelect={setSelectedArticle}
-                                onShare={openShareArticle}
-                                className="h-full"
-                              />
-                            </div>
-                          )}
-
-                          {restArticles.length > 0 && (
-                            <div className="lg:col-span-7 border border-zinc-200 dark:border-zinc-800 rounded-xl bg-zinc-50/50 dark:bg-zinc-900/50 divide-y divide-zinc-200 dark:divide-zinc-800 overflow-hidden flex flex-col justify-between">
-                              {restArticles.map((article) => (
-                                <div
-                                  key={article.id}
-                                  role="button"
-                                  tabIndex={0}
-                                  onClick={() => setSelectedArticle(article)}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                      e.preventDefault();
-                                      setSelectedArticle(article);
-                                    }
-                                  }}
-                                  aria-label={`Read brief: ${article.title}`}
-                                  className="group p-4 sm:px-5 sm:py-4 hover:bg-zinc-100/80 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer flex items-start justify-between gap-3.5 flex-1"
-                                >
-                                  <ArticleImage
-                                    src={article.imageUrl}
-                                    alt={article.title}
-                                    compact
-                                    className="w-16 h-16 sm:w-24 sm:h-24 rounded-lg shrink-0 mt-0.5"
-                                  />
-
-                                  <div className="min-w-0 flex-1">
-                                    <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 mb-1.5 flex-wrap">
-                                      <span className="font-semibold text-zinc-800 dark:text-zinc-200">
-                                        {article.sourceName}
-                                      </span>
-                                      <span aria-hidden="true">·</span>
-                                      <time
-                                        dateTime={article.pubDate}
-                                        className="font-mono tabular-nums"
-                                      >
-                                        {formatToTimezone(
-                                          article.pubDate,
-                                          timezone
-                                        )}
-                                      </time>
-                                    </div>
-
-                                    <h4 className="font-serif text-base font-semibold leading-snug text-zinc-900 dark:text-zinc-50 group-hover:underline decoration-zinc-400 dark:decoration-zinc-600 underline-offset-4 mb-1">
-                                      {article.title}
-                                    </h4>
-
-                                    <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed line-clamp-2">
-                                      {article.description}
-                                    </p>
-                                  </div>
-
-                                  <div className="flex items-center gap-0.5 -mr-2 -mt-1 shrink-0">
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        openShareArticle(article);
+                            {restArticles.length > 0 && (
+                              <div className="lg:col-span-7 border border-zinc-200 dark:border-zinc-800 rounded-xl bg-zinc-50/50 dark:bg-zinc-900/50 divide-y divide-zinc-200 dark:divide-zinc-800 overflow-hidden flex flex-col justify-between">
+                                {restArticles.map((article) => {
+                                  const saved = isBookmarked(article);
+                                  const read = isArticleRead(article);
+                                  return (
+                                    <div
+                                      key={article.id}
+                                      role="button"
+                                      tabIndex={0}
+                                      onClick={() =>
+                                        setSelectedArticle(article)
+                                      }
+                                      onKeyDown={(e) => {
+                                        if (
+                                          e.key === 'Enter' ||
+                                          e.key === ' '
+                                        ) {
+                                          e.preventDefault();
+                                          setSelectedArticle(article);
+                                        }
                                       }}
-                                      aria-label={`Share article: ${article.title}`}
-                                      title="Share article"
-                                      className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-950 dark:text-zinc-500 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors"
+                                      aria-label={`${messages.common.readBrief}: ${article.title}`}
+                                      className={`group p-4 sm:px-5 sm:py-4 hover:bg-zinc-100/80 dark:hover:bg-zinc-800/40 transition-all cursor-pointer flex items-start justify-between gap-3.5 flex-1 ${
+                                        read
+                                          ? 'opacity-70 hover:opacity-100'
+                                          : ''
+                                      }`}
                                     >
-                                      <FontAwesomeIcon
-                                        icon={faShareNodes}
-                                        className="text-xs"
+                                      <ArticleImage
+                                        src={article.imageUrl}
+                                        alt={article.title}
+                                        compact
+                                        className="w-16 h-16 sm:w-24 sm:h-24 rounded-lg shrink-0 mt-0.5"
                                       />
-                                    </button>
-                                    <a
-                                      href={article.link}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      onClick={(e) => e.stopPropagation()}
-                                      aria-label={`Open original article: ${article.title}`}
-                                      title="Open original article"
-                                      className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-950 dark:text-zinc-500 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors"
-                                    >
-                                      <FontAwesomeIcon
-                                        icon={faArrowUpRightFromSquare}
-                                        className="text-xs"
-                                      />
-                                    </a>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </section>
-                    );
-                  })}
+
+                                      <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 mb-1.5 flex-wrap">
+                                          <span className="font-semibold text-zinc-800 dark:text-zinc-200">
+                                            {article.sourceName}
+                                          </span>
+                                          <span aria-hidden="true">·</span>
+                                          <time
+                                            dateTime={
+                                              article.pubDate || undefined
+                                            }
+                                            className="font-mono tabular-nums"
+                                          >
+                                            {formatToTimezone(
+                                              article.pubDate,
+                                              timezone,
+                                              messages.common.dateUnavailable
+                                            )}
+                                          </time>
+                                        </div>
+
+                                        <h4 className="font-serif text-base font-semibold leading-snug text-zinc-900 dark:text-zinc-50 group-hover:underline decoration-zinc-400 dark:decoration-zinc-600 underline-offset-4 mb-1">
+                                          {article.title}
+                                        </h4>
+
+                                        <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed line-clamp-2">
+                                          {article.description}
+                                        </p>
+                                      </div>
+
+                                      <div className="flex items-center gap-0.5 -mr-2 -mt-1 shrink-0">
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            toggleBookmark(article);
+                                          }}
+                                          aria-pressed={saved}
+                                          aria-label={
+                                            saved
+                                              ? messages.common.removeBookmark
+                                              : messages.common.bookmark
+                                          }
+                                          title={
+                                            saved
+                                              ? messages.common.bookmarked
+                                              : messages.common.bookmark
+                                          }
+                                          className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg transition-colors ${
+                                            saved
+                                              ? 'text-zinc-950 dark:text-white bg-zinc-200/80 dark:bg-zinc-800'
+                                              : 'text-zinc-400 hover:text-zinc-950 dark:text-zinc-500 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800'
+                                          }`}
+                                        >
+                                          <FontAwesomeIcon
+                                            icon={faBookmark}
+                                            className="text-xs"
+                                          />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            openShareArticle(article);
+                                          }}
+                                          aria-label={`${messages.common.share}: ${article.title}`}
+                                          title={messages.common.share}
+                                          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-950 dark:text-zinc-500 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors"
+                                        >
+                                          <FontAwesomeIcon
+                                            icon={faShareNodes}
+                                            className="text-xs"
+                                          />
+                                        </button>
+                                        <a
+                                          href={article.link}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            markArticleRead(article);
+                                          }}
+                                          aria-label={`${messages.common.openOriginal}: ${article.title}`}
+                                          title={messages.common.openOriginal}
+                                          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-950 dark:text-zinc-500 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors"
+                                        >
+                                          <FontAwesomeIcon
+                                            icon={faArrowUpRightFromSquare}
+                                            className="text-xs"
+                                          />
+                                        </a>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        </section>
+                      );
+                    }
+                  )}
                 </div>
               </div>
             )}
           </div>
         ) : (
-          /* Single Category / Filtered Grid View */
+          /* Single Category / Filtered / Search Grid View */
           <div className="space-y-8">
-            {activeCategory !== 'all' && (
+            {activeCategory !== 'all' && !hasSearchQuery && (
               <CategoryTakeawayPanel
                 categoryId={activeCategory}
                 categoryName={activeCategoryLabel}
@@ -719,10 +885,14 @@ export const NewsGrid: React.FC = () => {
               <div className="flex justify-center pt-2">
                 <button
                   type="button"
-                  onClick={() => setVisibleCount((prev) => prev + GRID_PAGE_SIZE)}
+                  onClick={() =>
+                    setVisibleCount((prev) => prev + GRID_PAGE_SIZE)
+                  }
                   className="min-h-[44px] px-6 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
                 >
-                  Load more stories ({filteredArticles.length - visibleCount} remaining)
+                  {messages.grid.loadMore(
+                    filteredArticles.length - visibleCount
+                  )}
                 </button>
               </div>
             )}

@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowUpRightFromSquare,
+  faBookmark,
   faShareNodes,
 } from '@fortawesome/free-solid-svg-icons';
 import { ArticleItem } from '../types/rss';
@@ -25,7 +26,17 @@ export const NewsCard: React.FC<NewsCardProps> = ({
   onShare,
   className = '',
 }) => {
-  const { timezone } = useNews();
+  const {
+    messages,
+    timezone,
+    isBookmarked,
+    toggleBookmark,
+    isArticleRead,
+    markArticleRead,
+  } = useNews();
+
+  const saved = isBookmarked(article);
+  const alreadyRead = isArticleRead(article);
 
   return (
     <motion.article
@@ -37,7 +48,9 @@ export const NewsCard: React.FC<NewsCardProps> = ({
         ease: [0.16, 1, 0.3, 1],
       }}
       whileTap={{ scale: 0.99 }}
-      className={`group flex flex-col justify-between bg-zinc-50/70 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 rounded-xl p-5 transition-colors cursor-pointer ${className}`}
+      className={`group flex flex-col justify-between bg-zinc-50/70 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 rounded-xl p-5 transition-all cursor-pointer ${
+        alreadyRead ? 'opacity-70 hover:opacity-100' : ''
+      } ${className}`}
       onClick={() => onSelect(article)}
       role="button"
       tabIndex={0}
@@ -47,7 +60,7 @@ export const NewsCard: React.FC<NewsCardProps> = ({
           onSelect(article);
         }
       }}
-      aria-label={`Read brief: ${article.title}`}
+      aria-label={`${messages.common.readBrief}: ${article.title}`}
     >
       <div>
         <ArticleImage
@@ -65,11 +78,23 @@ export const NewsCard: React.FC<NewsCardProps> = ({
           <span>{article.categoryName}</span>
           <span aria-hidden="true">·</span>
           <time
-            dateTime={article.pubDate}
+            dateTime={article.pubDate || undefined}
             className="font-mono tabular-nums"
           >
-            {formatToTimezone(article.pubDate, timezone)}
+            {formatToTimezone(
+              article.pubDate,
+              timezone,
+              messages.common.dateUnavailable
+            )}
           </time>
+          {alreadyRead && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                {messages.grid.readBadge}
+              </span>
+            </>
+          )}
         </div>
 
         <h2 className="font-serif text-lg sm:text-xl font-semibold leading-snug text-zinc-900 dark:text-zinc-50 [text-wrap:balance] group-hover:underline decoration-zinc-400 dark:decoration-zinc-600 underline-offset-4 mb-2.5">
@@ -83,10 +108,32 @@ export const NewsCard: React.FC<NewsCardProps> = ({
 
       <div className="flex items-center justify-between pt-4 mt-4 border-t border-zinc-200/70 dark:border-zinc-800/80">
         <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors">
-          Read brief
+          {messages.common.readBrief}
         </span>
 
-        <div className="flex items-center gap-1 -mr-2">
+        <div className="flex items-center gap-0.5 -mr-2">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleBookmark(article);
+            }}
+            aria-pressed={saved}
+            aria-label={
+              saved ? messages.common.removeBookmark : messages.common.bookmark
+            }
+            title={
+              saved ? messages.common.bookmarked : messages.common.bookmark
+            }
+            className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg transition-colors ${
+              saved
+                ? 'text-zinc-950 dark:text-white bg-zinc-200/80 dark:bg-zinc-800'
+                : 'text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800'
+            }`}
+          >
+            <FontAwesomeIcon icon={faBookmark} className="text-xs" />
+          </button>
+
           {onShare && (
             <button
               type="button"
@@ -94,8 +141,8 @@ export const NewsCard: React.FC<NewsCardProps> = ({
                 e.stopPropagation();
                 onShare(article);
               }}
-              aria-label={`Share article: ${article.title}`}
-              title="Share article"
+              aria-label={`${messages.common.share}: ${article.title}`}
+              title={messages.common.share}
               className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors"
             >
               <FontAwesomeIcon icon={faShareNodes} className="text-xs" />
@@ -106,9 +153,12 @@ export const NewsCard: React.FC<NewsCardProps> = ({
             href={article.link}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            aria-label={`Open original article: ${article.title}`}
-            title="Open original article"
+            onClick={(e) => {
+              e.stopPropagation();
+              markArticleRead(article);
+            }}
+            aria-label={`${messages.common.openOriginal}: ${article.title}`}
+            title={messages.common.openOriginal}
             className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors"
           >
             <FontAwesomeIcon

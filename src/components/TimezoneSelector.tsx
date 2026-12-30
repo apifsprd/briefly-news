@@ -6,7 +6,7 @@ import { TimezoneCode } from '../types/rss';
 import { TIMEZONE_MAP, TIMEZONE_ORDER } from '../utils/dateFormatter';
 
 export const TimezoneSelector: React.FC = () => {
-  const { timezone, setTimezone } = useNews();
+  const { messages, timezone, setTimezone } = useNews();
   const activeMeta = TIMEZONE_MAP[timezone];
 
   return (
@@ -19,7 +19,7 @@ export const TimezoneSelector: React.FC = () => {
       <select
         value={timezone}
         onChange={(e) => setTimezone(e.target.value as TimezoneCode)}
-        aria-label="Display timezone"
+        aria-label={messages.filters.timezoneAria}
         title={`${activeMeta.label} · ${activeMeta.offsetLabel}`}
         className="appearance-none h-9 pl-7 pr-6 rounded-lg bg-zinc-100 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100 font-mono text-xs font-semibold tracking-tight transition-colors cursor-pointer"
       >

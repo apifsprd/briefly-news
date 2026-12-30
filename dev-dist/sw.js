@@ -78,7 +78,7 @@ define(['./workbox-908bff75'], (function (workbox) { 'use strict';
    */
   workbox.precacheAndRoute([{
     "url": "/index.html",
-    "revision": "0.38nmafkvnj"
+    "revision": "0.qgfkpobtd7c"
   }], {});
   workbox.cleanupOutdatedCaches();
   workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("/index.html"), {
@@ -92,9 +92,9 @@ define(['./workbox-908bff75'], (function (workbox) { 'use strict';
       maxAgeSeconds: 604800
     })]
   }), 'GET');
-  workbox.registerRoute(/^\/api\/feed/i, new workbox.NetworkFirst({
+  workbox.registerRoute(/^\/api\/(category|feed)/i, new workbox.NetworkFirst({
     "cacheName": "rss-feed-api-cache",
-    "networkTimeoutSeconds": 6,
+    "networkTimeoutSeconds": 8,
     plugins: [new workbox.ExpirationPlugin({
       maxEntries: 120,
       maxAgeSeconds: 86400

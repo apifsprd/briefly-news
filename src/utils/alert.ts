@@ -14,13 +14,14 @@ const getBaseCustomClasses = () => ({
 export const showMonochromeAlert = (
   title: string,
   text: string,
-  icon: AlertIcon = 'info'
+  icon: AlertIcon = 'info',
+  confirmButtonText = 'Close'
 ) => {
   return Swal.fire({
     title,
     text,
     icon,
-    confirmButtonText: 'Close',
+    confirmButtonText,
     customClass: getBaseCustomClasses(),
     buttonsStyling: false,
   });

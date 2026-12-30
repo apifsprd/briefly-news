@@ -1,14 +1,12 @@
 import {
   CategoryTakeawayData,
-  compactArticlesForTakeaway,
-  computeTakeawayFingerprint,
-  TAKEAWAY_MAX_ARTICLES,
   TakeawayApiResponse,
+  TakeawayBullet,
 } from '../../shared/takeaways';
-import { ArticleItem, RegionCode } from '../types/rss';
+import { RegionCode } from '../types/rss';
 
-const LOCAL_TAKEAWAY_CACHE_KEY = 'briefly_takeaways_cache_v1';
-const MAX_LOCAL_TAKEAWAYS = 20;
+const LOCAL_TAKEAWAY_CACHE_KEY = 'briefly_takeaways_cache_v2';
+const MAX_LOCAL_TAKEAWAYS = 24;
 
 interface StoredTakeawayMap {
   order: string[];
@@ -30,6 +28,15 @@ export function isTakeawayExpired(
   return !Number.isFinite(expiresMs) || expiresMs <= nowMs;
 }
 
+function isValidBullet(item: unknown): item is TakeawayBullet {
+  return (
+    Boolean(item) &&
+    typeof item === 'object' &&
+    typeof (item as TakeawayBullet).text === 'string' &&
+    Array.isArray((item as TakeawayBullet).citations)
+  );
+}
+
 export function readLocalTakeawayMap(): Record<string, CategoryTakeawayData> {
   if (typeof window === 'undefined') return {};
   try {
@@ -48,6 +55,7 @@ export function readLocalTakeawayMap(): Record<string, CategoryTakeawayData> {
         typeof entry.headlineSummary === 'string' &&
         Array.isArray(entry.bullets) &&
         entry.bullets.length > 0 &&
+        entry.bullets.every(isValidBullet) &&
         !isTakeawayExpired(entry, nowMs)
       ) {
         validEntries[key] = entry;
@@ -73,7 +81,10 @@ function writeLocalTakeawayEntry(takeaway: CategoryTakeawayData): void {
       const parsed = JSON.parse(existingRaw) as Partial<StoredTakeawayMap>;
       if (Array.isArray(parsed.order)) {
         order = parsed.order.filter(
-          (k) => k !== slotKey && currentEntries[k] && !isTakeawayExpired(currentEntries[k], nowMs)
+          (k) =>
+            k !== slotKey &&
+            currentEntries[k] &&
+            !isTakeawayExpired(currentEntries[k], nowMs)
         );
       }
     }
@@ -102,76 +113,20 @@ function writeLocalTakeawayEntry(takeaway: CategoryTakeawayData): void {
   }
 }
 
-export function selectArticlesForTakeaway(
-  articles: ArticleItem[],
-  categoryId: string
-): ArticleItem[] {
-  if (!categoryId || categoryId === 'all' || articles.length === 0) {
-    return [];
-  }
-
-  const seenKeys = new Set<string>();
-  const categoryArticles: ArticleItem[] = [];
-
-  for (const item of articles) {
-    if (item.categoryId !== categoryId) continue;
-    const dedupeKey = `${item.link}::${item.title}`;
-    if (seenKeys.has(dedupeKey)) continue;
-    seenKeys.add(dedupeKey);
-    categoryArticles.push(item);
-  }
-
-  return categoryArticles
-    .sort((a, b) => b.timestamp - a.timestamp)
-    .slice(0, TAKEAWAY_MAX_ARTICLES);
-}
-
-export function getTakeawayInputState(
-  region: RegionCode,
-  categoryId: string,
-  articles: ArticleItem[]
-) {
-  const selected = selectArticlesForTakeaway(articles, categoryId);
-  const compact = compactArticlesForTakeaway(selected);
-  const fingerprint = computeTakeawayFingerprint(region, categoryId, compact);
-  return {
-    compactArticles: compact,
-    fingerprint,
-    articleCount: compact.length,
-  };
-}
-
 export async function requestCategoryTakeaway(params: {
   region: RegionCode;
   categoryId: string;
-  categoryName: string;
-  articles: ArticleItem[];
-  forceRefresh?: boolean;
   signal?: AbortSignal;
 }): Promise<CategoryTakeawayData> {
-  if (!params.categoryId || params.categoryId === 'all') {
-    throw new Error('Takeaways can only be generated for a specific category.');
-  }
-
-  const { compactArticles, fingerprint } = getTakeawayInputState(
-    params.region,
-    params.categoryId,
-    params.articles
-  );
-
-  if (compactArticles.length === 0) {
-    throw new Error('No articles available to summarize in this category.');
+  if (!params.categoryId) {
+    throw new Error('A categoryId is required to generate a takeaway.');
   }
 
   const slotKey = getTakeawaySlotKey(params.region, params.categoryId);
   const localCache = readLocalTakeawayMap();
   const existing = localCache[slotKey];
 
-  if (
-    existing &&
-    !isTakeawayExpired(existing) &&
-    existing.fingerprint === fingerprint
-  ) {
+  if (existing && !isTakeawayExpired(existing)) {
     return {
       ...existing,
       cached: true,
@@ -186,9 +141,6 @@ export async function requestCategoryTakeaway(params: {
     body: JSON.stringify({
       region: params.region,
       categoryId: params.categoryId,
-      categoryName: params.categoryName,
-      articles: compactArticles,
-      forceRefresh: Boolean(params.forceRefresh),
     }),
     signal: params.signal,
   });
@@ -204,7 +156,7 @@ export async function requestCategoryTakeaway(params: {
 
   if (!response.ok || payload.status !== 'ok' || !payload.takeaway) {
     throw new Error(
-      payload.message || 'Unable to generate category takeaway.'
+      payload.message || 'Unable to generate takeaway.'
     );
   }
 
@@ -214,4 +166,3 @@ export async function requestCategoryTakeaway(params: {
   writeLocalTakeawayEntry(stored);
   return stored;
 }
-

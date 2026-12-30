@@ -7,20 +7,11 @@ import { RegionCode } from '../types/rss';
 interface RegionOption {
   code: RegionCode;
   label: string;
-  title: string;
 }
 
 const REGION_OPTIONS: RegionOption[] = [
-  {
-    code: 'ID',
-    label: 'ID',
-    title: 'Indonesia national news feeds',
-  },
-  {
-    code: 'GLOBAL',
-    label: 'GLOBAL',
-    title: 'Global & international news feeds',
-  },
+  { code: 'ID', label: 'ID' },
+  { code: 'GLOBAL', label: 'GLOBAL' },
 ];
 
 const RegionIcon: React.FC<{ code: RegionCode }> = ({ code }) => {
@@ -46,12 +37,16 @@ const RegionIcon: React.FC<{ code: RegionCode }> = ({ code }) => {
 };
 
 export const RegionSwitcher: React.FC = () => {
-  const { region, setRegion } = useNews();
+  const { region, messages, setRegion } = useNews();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const activeOption =
     REGION_OPTIONS.find((opt) => opt.code === region) || REGION_OPTIONS[0];
+  const activeTitle =
+    region === 'ID'
+      ? messages.filters.regionIdTitle
+      : messages.filters.regionGlobalTitle;
 
   useEffect(() => {
     if (!open) return;
@@ -86,14 +81,17 @@ export const RegionSwitcher: React.FC = () => {
   };
 
   return (
-    <div ref={containerRef} className="relative inline-flex items-center shrink-0">
+    <div
+      ref={containerRef}
+      className="relative inline-flex items-center shrink-0"
+    >
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label="News region"
-        title={activeOption.title}
+        aria-label={messages.filters.regionAria}
+        title={activeTitle}
         className="h-9 pl-2.5 pr-6 rounded-lg bg-zinc-100 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100 inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap"
       >
         <RegionIcon code={activeOption.code} />
@@ -110,7 +108,7 @@ export const RegionSwitcher: React.FC = () => {
       {open && (
         <ul
           role="listbox"
-          aria-label="Select news region"
+          aria-label={messages.filters.selectRegionAria}
           className="absolute left-0 top-full mt-1 z-40 min-w-[116px] p-1 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-lg"
         >
           {REGION_OPTIONS.map((option) => {

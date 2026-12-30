@@ -62,11 +62,11 @@ export default defineConfig(() => {
               },
             },
             {
-              urlPattern: /^\/api\/feed/i,
+              urlPattern: /^\/api\/(category|feed)/i,
               handler: 'NetworkFirst',
               options: {
                 cacheName: 'rss-feed-api-cache',
-                networkTimeoutSeconds: 6,
+                networkTimeoutSeconds: 8,
                 expiration: {
                   maxEntries: 120,
                   maxAgeSeconds: 60 * 60 * 24,

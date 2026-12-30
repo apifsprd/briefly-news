@@ -1,6 +1,7 @@
+import { isAllowedPublisherArticleUrl } from './api/directory';
 import { validateImageCandidate } from './feedParser';
 
-export const DEFAULT_OG_IMAGE_PATH = '/assets/aistudio/Briefly_5e3741af.png';
+export const DEFAULT_OG_IMAGE_PATH = '/og-default.png';
 export const DEFAULT_SITE_TITLE = 'Briefly — Official RSS News';
 export const DEFAULT_SITE_DESCRIPTION =
   'Briefly delivers news through ethical extraction, sourcing exclusively from official RSS feeds to ensure credibility.';
@@ -8,6 +9,7 @@ export const DEFAULT_SITE_DESCRIPTION =
 interface SharedStoryMeta {
   title: string;
   description: string;
+  link: string;
   imageUrl?: string;
 }
 
@@ -35,6 +37,20 @@ function validateHttpUrl(raw: unknown): string | undefined {
   return undefined;
 }
 
+function validateHttpsImageUrl(raw: unknown): string | undefined {
+  const candidate = validateImageCandidate(raw);
+  if (!candidate) return undefined;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    // Invalid image URL
+  }
+  return undefined;
+}
+
 function decodeBase64UrlUtf8(token: string): string {
   const padded = token.replace(/-/g, '+').replace(/_/g, '/');
   const padLength = (4 - (padded.length % 4)) % 4;
@@ -47,7 +63,9 @@ function decodeBase64UrlUtf8(token: string): string {
   return new TextDecoder().decode(bytes);
 }
 
-export function parseSharedStory(rawStory: string | null | undefined): SharedStoryMeta | null {
+export function parseSharedStory(
+  rawStory: string | null | undefined
+): SharedStoryMeta | null {
   if (!rawStory || typeof rawStory !== 'string' || rawStory.length > 4096) {
     return null;
   }
@@ -59,16 +77,23 @@ export function parseSharedStory(rawStory: string | null | undefined): SharedSto
     const link = validateHttpUrl(parsed.u);
     if (!title || !link) return null;
 
+    // Prevent OG spoofing: only allow shared stories whose article URL belongs
+    // to an official publisher domain configured in rss.json / rss-id.json.
+    if (!isAllowedPublisherArticleUrl(link)) {
+      return null;
+    }
+
     const description =
       typeof parsed.d === 'string' && parsed.d.trim()
         ? parsed.d.trim().slice(0, 280)
         : DEFAULT_SITE_DESCRIPTION;
 
-    const imageUrl = validateImageCandidate(parsed.i);
+    const imageUrl = validateHttpsImageUrl(parsed.i);
 
     return {
       title,
       description,
+      link,
       ...(imageUrl ? { imageUrl } : {}),
     };
   } catch {
@@ -124,11 +149,7 @@ export function injectOpenGraphHtml(
   const ogDescription = story ? story.description : DEFAULT_SITE_DESCRIPTION;
   const ogType = story ? 'article' : 'website';
   const hasArticleImage = Boolean(story?.imageUrl);
-  const ogImage = hasArticleImage
-    ? origin
-      ? `${origin}/api/og-image?url=${encodeURIComponent(story!.imageUrl!)}`
-      : `/api/og-image?url=${encodeURIComponent(story!.imageUrl!)}`
-    : defaultOgImage;
+  const ogImage = hasArticleImage ? story!.imageUrl! : defaultOgImage;
   const ogImageAlt = hasArticleImage
     ? story!.title
     : 'Briefly — Your Daily Brief, Straight From The Sources.';
@@ -142,35 +163,70 @@ export function injectOpenGraphHtml(
   nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:type', ogType);
   nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:site_name', 'Briefly');
   nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:title', ogTitle);
-  nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:description', ogDescription);
+  nextHtml = replaceMetaByAttr(
+    nextHtml,
+    'property',
+    'og:description',
+    ogDescription
+  );
   nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:url', pageUrl);
   nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:image', ogImage);
   nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:image:url', ogImage);
 
   if (ogImage.startsWith('https://')) {
-    nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:image:secure_url', ogImage);
+    nextHtml = replaceMetaByAttr(
+      nextHtml,
+      'property',
+      'og:image:secure_url',
+      ogImage
+    );
   } else {
     nextHtml = removeMetaByAttr(nextHtml, 'property', 'og:image:secure_url');
   }
 
-  nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:image:alt', ogImageAlt);
+  nextHtml = replaceMetaByAttr(
+    nextHtml,
+    'property',
+    'og:image:alt',
+    ogImageAlt
+  );
 
   if (hasArticleImage) {
     nextHtml = removeMetaByAttr(nextHtml, 'property', 'og:image:type');
     nextHtml = removeMetaByAttr(nextHtml, 'property', 'og:image:width');
     nextHtml = removeMetaByAttr(nextHtml, 'property', 'og:image:height');
   } else {
-    nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:image:type', 'image/png');
+    nextHtml = replaceMetaByAttr(
+      nextHtml,
+      'property',
+      'og:image:type',
+      'image/png'
+    );
     nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:image:width', '1200');
     nextHtml = replaceMetaByAttr(nextHtml, 'property', 'og:image:height', '630');
   }
 
-  nextHtml = replaceMetaByAttr(nextHtml, 'name', 'twitter:card', 'summary_large_image');
+  nextHtml = replaceMetaByAttr(
+    nextHtml,
+    'name',
+    'twitter:card',
+    'summary_large_image'
+  );
   nextHtml = replaceMetaByAttr(nextHtml, 'name', 'twitter:title', ogTitle);
-  nextHtml = replaceMetaByAttr(nextHtml, 'name', 'twitter:description', ogDescription);
+  nextHtml = replaceMetaByAttr(
+    nextHtml,
+    'name',
+    'twitter:description',
+    ogDescription
+  );
   nextHtml = replaceMetaByAttr(nextHtml, 'name', 'twitter:url', pageUrl);
   nextHtml = replaceMetaByAttr(nextHtml, 'name', 'twitter:image', ogImage);
-  nextHtml = replaceMetaByAttr(nextHtml, 'name', 'twitter:image:alt', ogImageAlt);
+  nextHtml = replaceMetaByAttr(
+    nextHtml,
+    'name',
+    'twitter:image:alt',
+    ogImageAlt
+  );
 
   const canonicalTag = `<link rel="canonical" href="${escapeHtmlAttr(pageUrl)}" />`;
   if (/<link\b[^>]*rel=["']canonical["'][^>]*>/i.test(nextHtml)) {
