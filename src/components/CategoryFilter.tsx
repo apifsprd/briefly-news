@@ -64,7 +64,7 @@ export const CategoryFilter: React.FC = () => {
   }, [activeSource, activeCategory, availableSourcesInView.length]);
 
   const trackClassName =
-    'relative w-full min-w-0 flex items-center gap-4 sm:gap-5 overflow-x-auto no-scrollbar';
+    'relative w-full min-w-0 flex items-center gap-4 sm:gap-5 overflow-x-auto no-scrollbar pr-6 scroll-fade-right';
 
   const getTextLinkClassName = (isActive: boolean) => {
     const base =
@@ -83,9 +83,9 @@ export const CategoryFilter: React.FC = () => {
       className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 sm:py-2 flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-5">
-        {/* Row 1 (mobile) / Left + Center (desktop): Region & Timezone on far left + Categories */}
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 lg:flex-1 border-b border-zinc-100 dark:border-zinc-900 lg:border-b-0">
-          <div className="flex items-center gap-1.5 shrink-0 pr-2.5 sm:pr-3 border-r border-zinc-200 dark:border-zinc-800">
+        {/* Mobile Row 1 (utility) + Row 2 (categories) / Desktop Left + Center */}
+        <div className="flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-3 min-w-0 lg:flex-1">
+          <div className="flex items-center gap-2 shrink-0 py-1 border-b border-zinc-100 dark:border-zinc-900 lg:border-b-0 lg:py-0 lg:pr-3 lg:border-r lg:border-zinc-200 lg:dark:border-zinc-800">
             <RegionSwitcher />
             <TimezoneSelector />
           </div>
@@ -94,7 +94,7 @@ export const CategoryFilter: React.FC = () => {
             ref={categoryTrackRef}
             role="tablist"
             aria-label={messages.filters.categoriesAria}
-            className={`${trackClassName} flex-1`}
+            className={`${trackClassName} flex-1 border-b border-zinc-100 dark:border-zinc-900 lg:border-b-0`}
           >
             <button
               type="button"
@@ -132,7 +132,7 @@ export const CategoryFilter: React.FC = () => {
           </div>
         </div>
 
-        {/* Row 2 (mobile) / Right (desktop): Sources */}
+        {/* Mobile Row 3 / Desktop Right: Sources */}
         <div
           ref={sourceTrackRef}
           role="group"

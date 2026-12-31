@@ -48,7 +48,7 @@ export const NewsCard: React.FC<NewsCardProps> = ({
         ease: [0.16, 1, 0.3, 1],
       }}
       whileTap={{ scale: 0.99 }}
-      className={`group flex flex-col justify-between bg-zinc-50/70 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 rounded-xl p-5 transition-all cursor-pointer ${
+      className={`group flex flex-col justify-between bg-zinc-50/70 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 rounded-xl p-4 sm:p-5 transition-all cursor-pointer ${
         alreadyRead ? 'opacity-70 hover:opacity-100' : ''
       } ${className}`}
       onClick={() => onSelect(article)}
@@ -101,7 +101,7 @@ export const NewsCard: React.FC<NewsCardProps> = ({
           {article.title}
         </h2>
 
-        <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+        <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed line-clamp-3 sm:line-clamp-none">
           {article.description}
         </p>
       </div>

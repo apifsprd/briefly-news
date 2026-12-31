@@ -100,10 +100,10 @@ export const LibraryDrawer: React.FC = () => {
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 32, stiffness: 360 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md h-full bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 border-l border-zinc-200 dark:border-zinc-800 shadow-2xl flex flex-col"
+            className="w-full max-w-md h-dvh bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 border-l border-zinc-200 dark:border-zinc-800 shadow-2xl flex flex-col"
           >
             {/* Header */}
-            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 shrink-0">
+            <div className="flex items-center justify-between gap-3 px-5 pt-safe pb-4 pt-4 border-b border-zinc-200 dark:border-zinc-800 shrink-0">
               <div className="flex items-center gap-2.5">
                 <FontAwesomeIcon
                   icon={faBookmark}
@@ -141,7 +141,7 @@ export const LibraryDrawer: React.FC = () => {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setLibraryTab(tab.id)}
-                    className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                    className={`min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                       active
                         ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
                         : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-900'
@@ -165,7 +165,7 @@ export const LibraryDrawer: React.FC = () => {
             </div>
 
             {/* Body */}
-            <div className="flex-1 overflow-y-auto p-5">
+            <div className="flex-1 overflow-y-auto overscroll-contain p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
               {libraryTab === 'saved' && (
                 <div className="space-y-4">
                   {bookmarks.length === 0 ? (
@@ -187,7 +187,7 @@ export const LibraryDrawer: React.FC = () => {
                         <button
                           type="button"
                           onClick={clearBookmarks}
-                          className="text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 inline-flex items-center gap-1.5 py-1 px-2 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors"
+                          className="min-h-[44px] sm:min-h-0 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 inline-flex items-center gap-1.5 py-1 px-2.5 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors"
                         >
                           <FontAwesomeIcon
                             icon={faTrashCan}
@@ -234,7 +234,7 @@ export const LibraryDrawer: React.FC = () => {
                               onClick={() => toggleBookmark(article)}
                               aria-label={messages.common.removeBookmark}
                               title={messages.common.removeBookmark}
-                              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 shrink-0"
+                              className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] -mr-1.5 sm:mr-0 flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 shrink-0"
                             >
                               <FontAwesomeIcon
                                 icon={faTrashCan}
@@ -268,7 +268,7 @@ export const LibraryDrawer: React.FC = () => {
                         {mutedPublishers.map((name) => (
                           <div
                             key={name}
-                            className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70"
+                            className="flex items-center justify-between gap-2 px-3.5 py-2 sm:py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70"
                           >
                             <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200 truncate">
                               {name}
@@ -276,7 +276,7 @@ export const LibraryDrawer: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => toggleMutePublisher(name)}
-                              className="min-h-[34px] px-3 rounded-lg border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1.5 shrink-0"
+                              className="min-h-[44px] sm:min-h-[34px] px-3 rounded-lg border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1.5 shrink-0"
                             >
                               <FontAwesomeIcon
                                 icon={faEye}
@@ -315,7 +315,7 @@ export const LibraryDrawer: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => toggleMutePublisher(name)}
-                                className={`min-h-[34px] px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors ${
+                                className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors ${
                                   muted
                                     ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
                                     : 'border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900'
@@ -353,7 +353,7 @@ export const LibraryDrawer: React.FC = () => {
                         return (
                           <div
                             key={cat.id}
-                            className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80"
+                            className="flex items-center justify-between gap-2 px-3.5 py-2 sm:py-2.5 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80"
                           >
                             <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200 truncate">
                               {cat.name}
@@ -361,7 +361,7 @@ export const LibraryDrawer: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => togglePinCategory(cat.id)}
-                              className={`min-h-[34px] px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors ${
+                              className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors ${
                                 pinned
                                   ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
                                   : 'border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900'
@@ -395,7 +395,7 @@ export const LibraryDrawer: React.FC = () => {
                       type="button"
                       disabled={readHistoryCount === 0}
                       onClick={resetReadHistory}
-                      className="min-h-[40px] px-3.5 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-900 inline-flex items-center gap-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-900 inline-flex items-center gap-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <FontAwesomeIcon
                         icon={faRotateLeft}

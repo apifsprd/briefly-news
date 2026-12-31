@@ -271,7 +271,9 @@ export const NewsGrid: React.FC = () => {
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      className="relative flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 select-none sm:select-auto"
+      className={`relative flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 ${
+        isPulling ? 'select-none' : ''
+      }`}
     >
       {/* Pull-to-Refresh & Refreshing Status Indicator */}
       <AnimatePresence>
@@ -357,7 +359,7 @@ export const NewsGrid: React.FC = () => {
 
         {/* Cross-category cached search scope banner */}
         {hasSearchQuery && !loading && (
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 px-4 py-2.5 text-xs text-zinc-600 dark:text-zinc-400">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 px-4 py-2 sm:py-2.5 text-xs text-zinc-600 dark:text-zinc-400">
             <span className="font-mono">
               {searchAllCached
                 ? messages.grid.searchScopeBanner(
@@ -373,7 +375,7 @@ export const NewsGrid: React.FC = () => {
             <button
               type="button"
               onClick={() => setSearchAllCached(!searchAllCached)}
-              className="font-medium text-zinc-900 dark:text-zinc-100 underline underline-offset-4 hover:opacity-80"
+              className="min-h-[44px] sm:min-h-0 inline-flex items-center font-medium text-zinc-900 dark:text-zinc-100 underline underline-offset-4 hover:opacity-80"
             >
               {searchAllCached
                 ? messages.grid.searchActiveOnlyToggle
@@ -384,7 +386,7 @@ export const NewsGrid: React.FC = () => {
 
         {/* Muted publisher hidden notice */}
         {hiddenMutedCount > 0 && !loading && (
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/70 dark:bg-zinc-900/50 px-4 py-2 text-xs text-zinc-500 dark:text-zinc-400">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/70 dark:bg-zinc-900/50 px-4 py-1.5 sm:py-2 text-xs text-zinc-500 dark:text-zinc-400">
             <span className="inline-flex items-center gap-2">
               <FontAwesomeIcon icon={faEyeSlash} className="text-[11px]" />
               <span>{messages.grid.mutedHiddenBanner(hiddenMutedCount)}</span>
@@ -392,7 +394,7 @@ export const NewsGrid: React.FC = () => {
             <button
               type="button"
               onClick={() => openLibrary('muted')}
-              className="font-medium text-zinc-900 dark:text-zinc-100 underline underline-offset-4 hover:opacity-80"
+              className="min-h-[44px] sm:min-h-0 inline-flex items-center font-medium text-zinc-900 dark:text-zinc-100 underline underline-offset-4 hover:opacity-80"
             >
               {messages.grid.manageMutedBtn}
             </button>
@@ -680,8 +682,8 @@ export const NewsGrid: React.FC = () => {
                           aria-label={category.name}
                           className="space-y-4"
                         >
-                          <div className="flex items-center justify-between gap-4 pb-3 border-b border-zinc-200 dark:border-zinc-800">
-                            <div className="flex items-baseline gap-3">
+                          <div className="flex items-center justify-between gap-3 pb-3 border-b border-zinc-200 dark:border-zinc-800">
+                            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
                               <h3 className="font-serif text-xl sm:text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
                                 {category.name}
                               </h3>
@@ -741,109 +743,117 @@ export const NewsGrid: React.FC = () => {
                                         }
                                       }}
                                       aria-label={`${messages.common.readBrief}: ${article.title}`}
-                                      className={`group p-4 sm:px-5 sm:py-4 hover:bg-zinc-100/80 dark:hover:bg-zinc-800/40 transition-all cursor-pointer flex items-start justify-between gap-3.5 flex-1 ${
+                                      className={`group p-4 sm:px-5 sm:py-4 hover:bg-zinc-100/80 dark:hover:bg-zinc-800/40 transition-all cursor-pointer flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-3.5 flex-1 ${
                                         read
                                           ? 'opacity-70 hover:opacity-100'
                                           : ''
                                       }`}
                                     >
-                                      <ArticleImage
-                                        src={article.imageUrl}
-                                        alt={article.title}
-                                        compact
-                                        className="w-16 h-16 sm:w-24 sm:h-24 rounded-lg shrink-0 mt-0.5"
-                                      />
+                                      <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                                        <ArticleImage
+                                          src={article.imageUrl}
+                                          alt={article.title}
+                                          compact
+                                          className="w-16 h-16 sm:w-24 sm:h-24 rounded-lg shrink-0 mt-0.5"
+                                        />
 
-                                      <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 mb-1.5 flex-wrap">
-                                          <span className="font-semibold text-zinc-800 dark:text-zinc-200">
-                                            {article.sourceName}
-                                          </span>
-                                          <span aria-hidden="true">·</span>
-                                          <time
-                                            dateTime={
-                                              article.pubDate || undefined
-                                            }
-                                            className="font-mono tabular-nums"
-                                          >
-                                            {formatToTimezone(
-                                              article.pubDate,
-                                              timezone,
-                                              messages.common.dateUnavailable
-                                            )}
-                                          </time>
+                                        <div className="min-w-0 flex-1">
+                                          <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 mb-1.5 flex-wrap">
+                                            <span className="font-semibold text-zinc-800 dark:text-zinc-200">
+                                              {article.sourceName}
+                                            </span>
+                                            <span aria-hidden="true">·</span>
+                                            <time
+                                              dateTime={
+                                                article.pubDate || undefined
+                                              }
+                                              className="font-mono tabular-nums"
+                                            >
+                                              {formatToTimezone(
+                                                article.pubDate,
+                                                timezone,
+                                                messages.common.dateUnavailable
+                                              )}
+                                            </time>
+                                          </div>
+
+                                          <h4 className="font-serif text-base font-semibold leading-snug text-zinc-900 dark:text-zinc-50 group-hover:underline decoration-zinc-400 dark:decoration-zinc-600 underline-offset-4 mb-1">
+                                            {article.title}
+                                          </h4>
+
+                                          <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed line-clamp-2">
+                                            {article.description}
+                                          </p>
                                         </div>
-
-                                        <h4 className="font-serif text-base font-semibold leading-snug text-zinc-900 dark:text-zinc-50 group-hover:underline decoration-zinc-400 dark:decoration-zinc-600 underline-offset-4 mb-1">
-                                          {article.title}
-                                        </h4>
-
-                                        <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed line-clamp-2">
-                                          {article.description}
-                                        </p>
                                       </div>
 
-                                      <div className="flex items-center gap-0.5 -mr-2 -mt-1 shrink-0">
-                                        <button
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            toggleBookmark(article);
-                                          }}
-                                          aria-pressed={saved}
-                                          aria-label={
-                                            saved
-                                              ? messages.common.removeBookmark
-                                              : messages.common.bookmark
-                                          }
-                                          title={
-                                            saved
-                                              ? messages.common.bookmarked
-                                              : messages.common.bookmark
-                                          }
-                                          className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg transition-colors ${
-                                            saved
-                                              ? 'text-zinc-950 dark:text-white bg-zinc-200/80 dark:bg-zinc-800'
-                                              : 'text-zinc-400 hover:text-zinc-950 dark:text-zinc-500 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800'
-                                          }`}
-                                        >
-                                          <FontAwesomeIcon
-                                            icon={faBookmark}
-                                            className="text-xs"
-                                          />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            openShareArticle(article);
-                                          }}
-                                          aria-label={`${messages.common.share}: ${article.title}`}
-                                          title={messages.common.share}
-                                          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-950 dark:text-zinc-500 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors"
-                                        >
-                                          <FontAwesomeIcon
-                                            icon={faShareNodes}
-                                            className="text-xs"
-                                          />
-                                        </button>
-                                        <a
-                                          href={article.link}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            markArticleRead(article);
-                                          }}
-                                          aria-label={`${messages.common.openOriginal}: ${article.title}`}
-                                          title={messages.common.openOriginal}
-                                          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-950 dark:text-zinc-500 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors"
-                                        >
-                                          <FontAwesomeIcon
-                                            icon={faArrowUpRightFromSquare}
-                                            className="text-xs"
-                                          />
-                                        </a>
+                                      <div className="flex items-center justify-between sm:justify-end pt-2 sm:pt-0 border-t border-zinc-200/70 dark:border-zinc-800/80 sm:border-t-0 shrink-0">
+                                        <span className="sm:hidden text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                                          {messages.common.readBrief}
+                                        </span>
+
+                                        <div className="flex items-center gap-0.5 -mr-2 sm:-mt-1 shrink-0">
+                                          <button
+                                            type="button"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              toggleBookmark(article);
+                                            }}
+                                            aria-pressed={saved}
+                                            aria-label={
+                                              saved
+                                                ? messages.common.removeBookmark
+                                                : messages.common.bookmark
+                                            }
+                                            title={
+                                              saved
+                                                ? messages.common.bookmarked
+                                                : messages.common.bookmark
+                                            }
+                                            className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg transition-colors ${
+                                              saved
+                                                ? 'text-zinc-950 dark:text-white bg-zinc-200/80 dark:bg-zinc-800'
+                                                : 'text-zinc-400 hover:text-zinc-950 dark:text-zinc-500 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800'
+                                            }`}
+                                          >
+                                            <FontAwesomeIcon
+                                              icon={faBookmark}
+                                              className="text-xs"
+                                            />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              openShareArticle(article);
+                                            }}
+                                            aria-label={`${messages.common.share}: ${article.title}`}
+                                            title={messages.common.share}
+                                            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-950 dark:text-zinc-500 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors"
+                                          >
+                                            <FontAwesomeIcon
+                                              icon={faShareNodes}
+                                              className="text-xs"
+                                            />
+                                          </button>
+                                          <a
+                                            href={article.link}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              markArticleRead(article);
+                                            }}
+                                            aria-label={`${messages.common.openOriginal}: ${article.title}`}
+                                            title={messages.common.openOriginal}
+                                            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-950 dark:text-zinc-500 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors"
+                                          >
+                                            <FontAwesomeIcon
+                                              icon={faArrowUpRightFromSquare}
+                                              className="text-xs"
+                                            />
+                                          </a>
+                                        </div>
                                       </div>
                                     </div>
                                   );

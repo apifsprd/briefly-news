@@ -244,68 +244,68 @@ export const CategoryTakeawayPanel: React.FC<CategoryTakeawayPanelProps> = ({
                                 citation.title
                               )}
                               title={citation.title}
-                              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors max-w-full"
-                            >
-                              <span className="truncate max-w-[180px]">
-                                {citation.sourceName}
-                              </span>
-                              <FontAwesomeIcon
-                                icon={faArrowUpRightFromSquare}
-                                className="text-[9px] text-zinc-400 shrink-0"
-                              />
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    );
-  }
+                               className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-2 sm:px-2 sm:py-0.5 rounded-lg sm:rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs sm:text-[11px] font-medium text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors max-w-full"
+                             >
+                               <span className="truncate max-w-[200px] sm:max-w-[180px]">
+                                 {citation.sourceName}
+                               </span>
+                               <FontAwesomeIcon
+                                 icon={faArrowUpRightFromSquare}
+                                 className="text-[10px] sm:text-[9px] text-zinc-400 shrink-0"
+                               />
+                             </button>
+                           ))}
+                         </div>
+                       )}
+                     </div>
+                   </li>
+                 ))}
+               </ol>
+             </motion.div>
+           )}
+         </AnimatePresence>
+       </div>
+     );
+   }
 
-  // State 4: Zero-state on-demand trigger
-  return (
-    <div
-      aria-label={`${heading} — ${categoryName}`}
-      className={`${spacingClass} rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/50 ${
-        compact ? 'px-4 py-3' : 'px-4 py-3.5 sm:px-5 sm:py-4'
-      }`}
-    >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
-        <div className="min-w-0">
-          <div className="flex items-baseline gap-2.5 flex-wrap">
-            <h4
-              className={`font-serif font-semibold text-zinc-900 dark:text-zinc-50 ${
-                compact ? 'text-sm sm:text-base' : 'text-base'
-              }`}
-            >
-              {heading}
-            </h4>
-            {!compact && !isDailyBrief && (
-              <span className="text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
-                {categoryName}
-              </span>
-            )}
-          </div>
-          <p className="text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400 mt-0.5">
-            {isOnline ? readyMeta : copy.offlineMeta}
-          </p>
-        </div>
+   // State 4: Zero-state on-demand trigger
+   return (
+     <div
+       aria-label={`${heading} — ${categoryName}`}
+       className={`${spacingClass} rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/50 ${
+         compact ? 'px-4 py-3' : 'px-4 py-3.5 sm:px-5 sm:py-4'
+       }`}
+     >
+       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+         <div className="min-w-0">
+           <div className="flex items-baseline gap-2.5 flex-wrap">
+             <h4
+               className={`font-serif font-semibold text-zinc-900 dark:text-zinc-50 ${
+                 compact ? 'text-sm sm:text-base' : 'text-base'
+               }`}
+             >
+               {heading}
+             </h4>
+             {!compact && !isDailyBrief && (
+               <span className="text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
+                 {categoryName}
+               </span>
+             )}
+           </div>
+           <p className="text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400 mt-0.5">
+             {isOnline ? readyMeta : copy.offlineMeta}
+           </p>
+         </div>
 
-        <button
-          type="button"
-          disabled={!isOnline}
-          onClick={() => void generateCategoryTakeaway(categoryId)}
-          className="min-h-[44px] px-4 py-2 rounded-lg bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-950 text-xs sm:text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 self-start sm:self-auto disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          {ctaLabel}
-        </button>
-      </div>
-    </div>
-  );
+         <button
+           type="button"
+           disabled={!isOnline}
+           onClick={() => void generateCategoryTakeaway(categoryId)}
+           className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-lg bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-950 text-xs sm:text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+         >
+           {ctaLabel}
+         </button>
+       </div>
+     </div>
+   );
 };

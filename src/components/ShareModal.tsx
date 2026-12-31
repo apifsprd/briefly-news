@@ -107,8 +107,11 @@ export const ShareModal: React.FC<ShareModalProps> = ({ target, onClose }) => {
       }
     };
 
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown, { capture: true });
     return () => {
+      document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown, { capture: true });
     };
   }, [target, onClose]);
@@ -257,111 +260,120 @@ export const ShareModal: React.FC<ShareModalProps> = ({ target, onClose }) => {
             exit={{ opacity: 0, y: 40 }}
             transition={{ type: 'spring', damping: 28, stiffness: 330 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg max-h-[88vh] overflow-y-auto bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 shadow-2xl border border-zinc-200 dark:border-zinc-800"
+            className="w-full max-w-lg max-h-[90dvh] sm:max-h-[88vh] flex flex-col overflow-hidden bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 rounded-t-2xl sm:rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800"
           >
-            <div
-              aria-hidden="true"
-              className="w-10 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700 mx-auto mb-4 sm:hidden"
-            />
+            {/* Sticky Header */}
+            <div className="shrink-0 px-5 pt-3 sm:px-6 sm:pt-5 pb-3.5 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+              <div
+                aria-hidden="true"
+                className="w-10 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700 mx-auto mb-3 sm:hidden"
+              />
 
-            <div className="flex items-center justify-between gap-4 pb-3.5 mb-4 border-b border-zinc-200 dark:border-zinc-800">
-              <div className="flex items-center gap-2.5">
-                <FontAwesomeIcon
-                  icon={faShareNodes}
-                  className="text-sm text-zinc-700 dark:text-zinc-300"
-                />
-                <h2
-                  id="share-modal-title"
-                  className="font-serif text-lg font-bold text-zinc-900 dark:text-zinc-50"
-                >
-                  {shareData.heading}
-                </h2>
-              </div>
-
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label={messages.share.closeAria}
-                className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-              >
-                <FontAwesomeIcon icon={faXmark} className="text-base" />
-              </button>
-            </div>
-
-            {/* Open Graph Social Preview Card */}
-            <div className="mb-5">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                  {messages.share.linkPreviewLabel}
-                </span>
-                <span className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
-                  {article?.imageUrl && !previewImgError
-                    ? messages.share.articleImageBadge
-                    : messages.share.defaultCardBadge}
-                </span>
-              </div>
-
-              <div className="overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950">
-                <div className="aspect-[1200/630] w-full bg-white dark:bg-zinc-900 overflow-hidden border-b border-zinc-200 dark:border-zinc-800">
-                  <img
-                    src={displayPreviewImage}
-                    alt={shareData.title}
-                    referrerPolicy="no-referrer"
-                    onError={() => setPreviewImgError(true)}
-                    className="w-full h-full object-cover"
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <FontAwesomeIcon
+                    icon={faShareNodes}
+                    className="text-sm text-zinc-700 dark:text-zinc-300 shrink-0"
                   />
+                  <h2
+                    id="share-modal-title"
+                    className="font-serif text-lg font-bold text-zinc-900 dark:text-zinc-50 truncate"
+                  >
+                    {shareData.heading}
+                  </h2>
                 </div>
-                <div className="p-3.5 space-y-1">
-                  <p className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 truncate">
-                    {shareData.domain}
-                  </p>
-                  <p className="font-serif text-sm font-semibold leading-snug text-zinc-900 dark:text-zinc-50 line-clamp-2">
-                    {shareData.title}
-                  </p>
-                  <p className="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2 leading-relaxed">
-                    {shareData.description}
-                  </p>
-                </div>
+
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label={messages.share.closeAria}
+                  className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors shrink-0"
+                >
+                  <FontAwesomeIcon icon={faXmark} className="text-base" />
+                </button>
               </div>
             </div>
 
-            {/* WhatsApp & Social Media Channels */}
-            <div className="space-y-3">
-              {socialChannels
-                .filter((channel) => channel.primary)
-                .map((channel) => (
-                  <a
-                    key={channel.id}
-                    href={channel.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full min-h-[48px] inline-flex items-center justify-center gap-2.5 rounded-xl bg-zinc-900 dark:bg-zinc-50 text-white dark:text-zinc-950 font-semibold text-sm px-4 py-3 hover:opacity-90 transition-opacity"
-                  >
-                    <span className="text-[#25D366] dark:text-[#128C7E]">
-                      {channel.icon}
-                    </span>
-                    <span>{messages.share.shareVia(channel.label)}</span>
-                  </a>
-                ))}
+            {/* Scrollable Body */}
+            <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 sm:py-5 space-y-5">
+              {/* Open Graph Social Preview Card */}
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    {messages.share.linkPreviewLabel}
+                  </span>
+                  <span className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                    {article?.imageUrl && !previewImgError
+                      ? messages.share.articleImageBadge
+                      : messages.share.defaultCardBadge}
+                  </span>
+                </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950">
+                  <div className="aspect-[1200/630] w-full bg-white dark:bg-zinc-900 overflow-hidden border-b border-zinc-200 dark:border-zinc-800">
+                    <img
+                      src={displayPreviewImage}
+                      alt={shareData.title}
+                      referrerPolicy="no-referrer"
+                      onError={() => setPreviewImgError(true)}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="p-3.5 space-y-1">
+                    <p className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 truncate">
+                      {shareData.domain}
+                    </p>
+                    <p className="font-serif text-sm font-semibold leading-snug text-zinc-900 dark:text-zinc-50 line-clamp-2">
+                      {shareData.title}
+                    </p>
+                    <p className="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2 leading-relaxed">
+                      {shareData.description}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* WhatsApp & Social Media Channels */}
+              <div className="space-y-3">
                 {socialChannels
-                  .filter((channel) => !channel.primary)
+                  .filter((channel) => channel.primary)
                   .map((channel) => (
                     <a
                       key={channel.id}
                       href={channel.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-medium px-3 py-2.5 transition-colors whitespace-nowrap"
+                      className="w-full min-h-[48px] inline-flex items-center justify-center gap-2.5 rounded-xl bg-zinc-900 dark:bg-zinc-50 text-white dark:text-zinc-950 font-semibold text-sm px-4 py-3 hover:opacity-90 transition-opacity"
                     >
-                      {channel.icon}
-                      <span>{channel.label}</span>
+                      <span className="text-[#25D366] dark:text-[#128C7E]">
+                        {channel.icon}
+                      </span>
+                      <span>{messages.share.shareVia(channel.label)}</span>
                     </a>
                   ))}
-              </div>
 
-              <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {socialChannels
+                    .filter((channel) => !channel.primary)
+                    .map((channel) => (
+                      <a
+                        key={channel.id}
+                        href={channel.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-medium px-3 py-2.5 transition-colors whitespace-nowrap"
+                      >
+                        {channel.icon}
+                        <span>{channel.label}</span>
+                      </a>
+                    ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Sticky Bottom Copy / Native Share Bar */}
+            <div className="shrink-0 px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4 border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <button
                   type="button"
                   onClick={() => void handleCopyLink()}

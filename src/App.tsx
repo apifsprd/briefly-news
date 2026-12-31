@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { NewsProvider, useNews } from './context/NewsContext';
 import { Header } from './components/Header';
@@ -14,6 +14,7 @@ import { ShareModal } from './components/ShareModal';
 import { LibraryDrawer } from './components/LibraryDrawer';
 import { Footer } from './components/Footer';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { MobileBottomNav } from './components/MobileBottomNav';
 
 const BrieflyLayout: React.FC = () => {
   const {
@@ -23,14 +24,23 @@ const BrieflyLayout: React.FC = () => {
     openShareArticle,
     closeShare,
   } = useNews();
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   return (
-    <div className="min-h-screen flex flex-col bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 transition-colors">
-      <Header />
+    <div className="min-h-dvh flex flex-col bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 transition-colors">
+      <Header
+        mobileSearchOpen={mobileSearchOpen}
+        onCloseMobileSearch={() => setMobileSearchOpen(false)}
+      />
       <CategoryFilter />
       <NewsGrid />
       <Footer />
       <OfflineIndicator />
+      <MobileBottomNav
+        mobileSearchOpen={mobileSearchOpen}
+        onToggleSearch={() => setMobileSearchOpen((prev) => !prev)}
+        onCloseSearch={() => setMobileSearchOpen(false)}
+      />
       <LibraryDrawer />
       <ReaderModal
         article={selectedArticle}

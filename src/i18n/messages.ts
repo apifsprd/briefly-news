@@ -31,6 +31,21 @@ export interface UIMessages {
     switchToLight: string;
     switchToDark: string;
   };
+  mobileNav: {
+    navAria: string;
+    home: string;
+    search: string;
+    library: string;
+    menu: string;
+    menuTitle: string;
+    closeMenuAria: string;
+    themeLabel: string;
+    lightMode: string;
+    darkMode: string;
+    refreshHeadlines: string;
+    shareSite: string;
+    installApp: string;
+  };
   pwa: {
     installAria: string;
     installIOSAria: string;
@@ -212,6 +227,21 @@ const ID_MESSAGES: UIMessages = {
     libraryAria: 'Buka Pustaka (Tersimpan, Mute, & Pin)',
     switchToLight: 'Ganti ke mode terang',
     switchToDark: 'Ganti ke mode gelap',
+  },
+  mobileNav: {
+    navAria: 'Navigasi utama mobile',
+    home: 'Beranda',
+    search: 'Cari',
+    library: 'Pustaka',
+    menu: 'Menu',
+    menuTitle: 'Menu Lainnya',
+    closeMenuAria: 'Tutup menu',
+    themeLabel: 'Tampilan',
+    lightMode: 'Mode Terang',
+    darkMode: 'Mode Gelap',
+    refreshHeadlines: 'Muat Ulang Berita',
+    shareSite: 'Bagikan Briefly',
+    installApp: 'Pasang Aplikasi',
   },
   pwa: {
     installAria: 'Pasang aplikasi Briefly',
@@ -411,6 +441,21 @@ const EN_MESSAGES: UIMessages = {
     libraryAria: 'Open Library (Saved, Muted & Pinned)',
     switchToLight: 'Switch to light mode',
     switchToDark: 'Switch to dark mode',
+  },
+  mobileNav: {
+    navAria: 'Mobile primary navigation',
+    home: 'Home',
+    search: 'Search',
+    library: 'Library',
+    menu: 'Menu',
+    menuTitle: 'More Options',
+    closeMenuAria: 'Close menu',
+    themeLabel: 'Appearance',
+    lightMode: 'Light Mode',
+    darkMode: 'Dark Mode',
+    refreshHeadlines: 'Refresh Headlines',
+    shareSite: 'Share Briefly',
+    installApp: 'Install App',
   },
   pwa: {
     installAria: 'Install Briefly app',

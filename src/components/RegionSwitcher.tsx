@@ -51,7 +51,7 @@ export const RegionSwitcher: React.FC = () => {
   useEffect(() => {
     if (!open) return;
 
-    const handlePointerDown = (e: MouseEvent) => {
+    const handlePointerDown = (e: PointerEvent) => {
       if (
         containerRef.current &&
         !containerRef.current.contains(e.target as Node)
@@ -66,11 +66,11 @@ export const RegionSwitcher: React.FC = () => {
       }
     };
 
-    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('pointerdown', handlePointerDown);
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [open]);
@@ -92,7 +92,7 @@ export const RegionSwitcher: React.FC = () => {
         aria-expanded={open}
         aria-label={messages.filters.regionAria}
         title={activeTitle}
-        className="h-9 pl-2.5 pr-6 rounded-lg bg-zinc-100 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100 inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap"
+        className="min-h-[44px] lg:min-h-0 lg:h-9 pl-3 pr-7 lg:pl-2.5 lg:pr-6 rounded-lg bg-zinc-100 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100 inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap"
       >
         <RegionIcon code={activeOption.code} />
         <span>{activeOption.label}</span>
@@ -109,7 +109,7 @@ export const RegionSwitcher: React.FC = () => {
         <ul
           role="listbox"
           aria-label={messages.filters.selectRegionAria}
-          className="absolute left-0 top-full mt-1 z-40 min-w-[116px] p-1 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-lg"
+          className="absolute left-0 top-full mt-1 z-40 min-w-[124px] p-1 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-lg"
         >
           {REGION_OPTIONS.map((option) => {
             const isSelected = option.code === region;
@@ -118,7 +118,7 @@ export const RegionSwitcher: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleSelect(option.code)}
-                  className={`w-full min-h-[36px] px-2.5 py-1.5 rounded-md inline-flex items-center gap-2 text-xs font-semibold tracking-wide transition-colors whitespace-nowrap ${
+                  className={`w-full min-h-[44px] lg:min-h-[36px] px-2.5 py-1.5 rounded-md inline-flex items-center gap-2 text-xs font-semibold tracking-wide transition-colors whitespace-nowrap ${
                     isSelected
                       ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
                       : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
