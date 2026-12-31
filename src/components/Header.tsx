@@ -12,6 +12,8 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { useNews } from '../context/NewsContext';
 import { PWAInstallButton } from './PWAInstallButton';
+import { RegionSwitcher } from './RegionSwitcher';
+import { TimezoneSelector } from './TimezoneSelector';
 
 interface HeaderProps {
   mobileSearchOpen: boolean;
@@ -38,7 +40,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="sticky top-0 z-30 pt-safe border-b border-zinc-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3 sm:gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-8">
         {/* Zone 1: Single-element brand wordmark */}
         <button
           type="button"
@@ -46,7 +48,7 @@ export const Header: React.FC<HeaderProps> = ({
             setActiveCategory('all');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className="inline-flex items-center gap-2.5 text-zinc-900 dark:text-zinc-50 whitespace-nowrap shrink-0 min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100 rounded-lg"
+          className="inline-flex items-center gap-2 sm:gap-2.5 text-zinc-900 dark:text-zinc-50 whitespace-nowrap shrink-0 min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100 rounded-lg"
           aria-label={messages.header.homeAria}
         >
           <FontAwesomeIcon
@@ -84,8 +86,13 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </div>
 
-        {/* Zone 3: Utility controls (mobile shows Theme only; desktop unchanged) */}
-        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+        {/* Zone 3: Utility controls (mobile shows Region, Timezone & Theme; desktop unchanged) */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex md:hidden items-center gap-1.5 shrink-0">
+            <RegionSwitcher />
+            <TimezoneSelector />
+          </div>
+
           <div className="hidden md:inline-flex items-center gap-2">
             <PWAInstallButton />
 

@@ -92,7 +92,7 @@ export const RegionSwitcher: React.FC = () => {
         aria-expanded={open}
         aria-label={messages.filters.regionAria}
         title={activeTitle}
-        className="min-h-[44px] lg:min-h-0 lg:h-9 pl-3 pr-7 lg:pl-2.5 lg:pr-6 rounded-lg bg-zinc-100 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100 inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap"
+        className="min-h-[44px] lg:min-h-0 lg:h-9 pl-2 pr-6 sm:pl-2.5 sm:pr-6 rounded-lg bg-zinc-100 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100 inline-flex items-center gap-1 sm:gap-1.5 text-xs font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap"
       >
         <RegionIcon code={activeOption.code} />
         <span>{activeOption.label}</span>

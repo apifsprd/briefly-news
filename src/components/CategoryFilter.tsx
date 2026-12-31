@@ -83,9 +83,9 @@ export const CategoryFilter: React.FC = () => {
       className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 sm:py-2 flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-5">
-        {/* Mobile Row 1 (utility) + Row 2 (categories) / Desktop Left + Center */}
+        {/* Mobile: Categories only (Region & Timezone live in Header <md) / Desktop: Left + Center */}
         <div className="flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-3 min-w-0 lg:flex-1">
-          <div className="flex items-center gap-2 shrink-0 py-1 border-b border-zinc-100 dark:border-zinc-900 lg:border-b-0 lg:py-0 lg:pr-3 lg:border-r lg:border-zinc-200 lg:dark:border-zinc-800">
+          <div className="hidden md:flex items-center gap-2 shrink-0 py-1 border-b border-zinc-100 dark:border-zinc-900 lg:border-b-0 lg:py-0 lg:pr-3 lg:border-r lg:border-zinc-200 lg:dark:border-zinc-800">
             <RegionSwitcher />
             <TimezoneSelector />
           </div>
